@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useParams } from 'react-router-dom';
 import ProductGallery from '@/components/features/ProductGallery';
 import ProductInfo from '@/components/features/ProductInfo';
 import ProductCard from '@/components/common/ProductCard';
@@ -8,14 +9,23 @@ import { Product } from '@/types';
 import { PARTNER_LOGOS } from '@/data/constants';
 
 interface Props {
-    product: Product;
     allProducts: Product[];
     onHomeClick: () => void;
     onProductClick: (product: Product) => void;
 }
 
-const ProductDetailView: React.FC<Props> = ({ product, allProducts, onHomeClick, onProductClick }) => {
+const ProductDetailView: React.FC<Props> = ({ allProducts, onHomeClick, onProductClick }) => {
+    const { id } = useParams<{ id: string }>();
+    const product = allProducts.find(p => p.id === id);
     const [activeTab, setActiveTab] = useState<'description' | 'features' | 'ingredients' | 'how-to-use'>('description');
+
+    if (!product) {
+        return (
+            <div className="min-h-[60vh] flex items-center justify-center">
+                <p className="text-gray-500 font-bold uppercase tracking-widest">Product Not Found</p>
+            </div>
+        );
+    }
 
     return (
         <main className="max-w-7xl mx-auto px-6 py-12 animate-fadeIn">
@@ -25,7 +35,7 @@ const ProductDetailView: React.FC<Props> = ({ product, allProducts, onHomeClick,
                 <span className="text-[#006d3e] font-bold">{product.title}</span>
             </nav>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 mb-24 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 mb-16 items-start">
                 <div className="lg:col-span-7 lg:sticky lg:top-32">
                     <ProductGallery images={product.images} discount={product.discount} />
                 </div>
@@ -46,7 +56,7 @@ const ProductDetailView: React.FC<Props> = ({ product, allProducts, onHomeClick,
             </div>
 
             {/* Tabs and More Content... */}
-            <section className="mb-24 pt-24 border-t border-gray-50">
+            <section className="mb-16 pt-16 border-t border-gray-50">
                 <h2 className="text-3xl lg:text-5xl font-black text-gray-900 tracking-tighter italic mb-12">Complete The Care...</h2>
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-10">
                     {allProducts.filter(p => p.id !== product.id).slice(0, 4).map(p => (

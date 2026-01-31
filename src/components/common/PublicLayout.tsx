@@ -3,17 +3,39 @@ import Header from './Header';
 import Footer from './Footer';
 import TrustBadges from '@/components/features/TrustBadges';
 
+import { Product } from '@/types';
+
 interface Props {
     children: React.ReactNode;
     onHomeClick: () => void;
-    onCategoryClick: (id: string) => void;
+    onCategoryClick: (id: string, resetSearch?: boolean) => void;
     onAdminClick: () => void;
+    searchQuery: string;
+    onSearch: (query: string) => void;
+    filteredProducts: Product[];
+    onProductClick: (product: Product) => void;
 }
 
-const PublicLayout: React.FC<Props> = ({ children, onHomeClick, onCategoryClick, onAdminClick }) => {
+const PublicLayout: React.FC<Props> = ({ 
+    children, 
+    onHomeClick, 
+    onCategoryClick, 
+    onAdminClick,
+    searchQuery,
+    onSearch,
+    filteredProducts,
+    onProductClick
+}) => {
     return (
         <div className="min-h-screen bg-white font-['Inter'] flex flex-col overflow-x-hidden">
-            <Header onHomeClick={onHomeClick} onCategoryClick={onCategoryClick} />
+            <Header 
+                onHomeClick={onHomeClick} 
+                onCategoryClick={onCategoryClick} 
+                searchQuery={searchQuery}
+                onSearch={onSearch}
+                filteredProducts={filteredProducts}
+                onProductClick={onProductClick}
+            />
 
             <div className="flex-grow">
                 {children}

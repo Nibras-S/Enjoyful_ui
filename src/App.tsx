@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import PublicLayout from '@/components/common/PublicLayout';
 import HomeView from '@/pages/Home/HomeView';
 import ListingView from '@/pages/Listing/ListingView';
@@ -6,89 +7,129 @@ import ProductDetailView from '@/pages/ProductDetail/ProductDetailView';
 import AdminLogin from '@/pages/Admin/AdminLogin';
 import AdminDashboard from '@/pages/Admin/AdminDashboard';
 import { Product, Category } from '@/types';
-import { PRODUCTS, CATEGORIES } from '@/data/constants';
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
 const App: React.FC = () => {
-    // Supabase Simulators: Central State Management
-    const [products, setProducts] = useState<Product[]>(PRODUCTS);
-    const [categories, setCategories] = useState<Category[]>(CATEGORIES);
+    const navigate = useNavigate();
+    const location = useLocation();
+    
+    // Backend State Management
+    const [products, setProducts] = useState<Product[]>([]);
+    const [categories, setCategories] = useState<Category[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [searchQuery, setSearchQuery] = useState('');
 
-    // Navigation
-    const [view, setView] = useState<'HOME' | 'LISTING' | 'DETAILS' | 'ADMIN_LOGIN' | 'ADMIN_DASHBOARD'>('HOME');
-    const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
-    const [selectedProduct, setSelectedProduct] = useState<Product>(products[0]);
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const [prodRes, catRes] = await Promise.all([
+                    fetch(`${API_BASE_URL}/products`),
+                    fetch(`${API_BASE_URL}/categories`)
+                ]);
+                const [prodData, catData] = await Promise.all([
+                    prodRes.json(),
+                    catRes.json()
+                ]);
+                
+                if (prodData.success) setProducts(prodData.data);
+                if (catData.success) setCategories(catData.data);
+            } catch (error) {
+                console.error('Error fetching data:', error);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        fetchData();
+    }, []);
 
-    const handleProductClick = (product: Product) => {
-        setSelectedProduct(product);
-        setView('DETAILS');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
+    const bestsellerProducts = products.filter(p => p.is_best_seller && p.is_active);
+    const activeProducts = products.filter(p => p.is_active);
+    const filteredProducts = activeProducts.filter(p => 
+        p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.subtitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (p.description && p.description.toLowerCase().includes(searchQuery.toLowerCase()))
+    );
+    const activeCategories = categories.filter(c => c.status === 'active');
 
-    const handleGoHome = () => {
-        setView('HOME');
-        setSelectedCategoryId('all');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    const handleCategoryClick = (id: string) => {
-        setSelectedCategoryId(id);
-        setView('LISTING');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    // Admin Logic
-    if (view === 'ADMIN_LOGIN') {
-        return <AdminLogin onLogin={() => setView('ADMIN_DASHBOARD')} onCancel={handleGoHome} />;
-    }
-
-    if (view === 'ADMIN_DASHBOARD') {
+    if (isLoading) {
         return (
-            <AdminDashboard
-                products={products}
-                categories={categories}
-                onUpdateProducts={setProducts}
-                onUpdateCategories={setCategories}
-                onLogout={handleGoHome}
-            />
+            <div className="min-h-screen flex items-center justify-center bg-white">
+                <div className="w-12 h-12 border-4 border-[#006d3e] border-t-transparent rounded-full animate-spin"></div>
+            </div>
         );
     }
 
-    const bestsellerProducts = products.filter(p => p.is_best_seller && p.is_active);
-
     return (
-        <PublicLayout
-            onHomeClick={handleGoHome}
-            onCategoryClick={handleCategoryClick}
-            onAdminClick={() => setView('ADMIN_LOGIN')}
-        >
-            <div className="animate-fadeIn">
-                {view === 'HOME' && (
-                    <HomeView
+        <div className="animate-fadeIn">
+            <Routes>
+                {/* Admin Routes - No Layout */}
+                <Route path="/admin/login" element={
+                    <AdminLogin onLogin={() => navigate('/admin/dashboard')} onCancel={() => navigate('/')} />
+                } />
+                <Route path="/admin/dashboard" element={
+                    <AdminDashboard
                         products={products}
-                        categories={categories.filter(c => c.status === 'active')}
-                        bestsellerProducts={bestsellerProducts}
-                        onProductClick={handleProductClick}
-                    />
-                )}
-                {view === 'LISTING' && (
-                    <ListingView
-                        products={products}
-                        category={selectedCategoryId}
                         categories={categories}
-                        onProductClick={handleProductClick}
-                        onCategoryChange={handleCategoryClick}
-                        onHomeClick={handleGoHome}
+                        onUpdateProducts={setProducts}
+                        onUpdateCategories={setCategories}
+                        onLogout={() => navigate('/')}
                     />
-                )}
-                {view === 'DETAILS' && (
-                    <ProductDetailView
-                        product={selectedProduct}
-                        allProducts={products}
-                        onHomeClick={handleGoHome}
-                        onProductClick={handleProductClick}
-                    />
-                )}
-            </div>
+                } />
+
+                {/* Public Routes with Layout */}
+                <Route path="/*" element={
+                    <PublicLayout
+                        onHomeClick={() => {
+                            setSearchQuery('');
+                            navigate('/');
+                        }}
+                        onCategoryClick={(id, resetSearch = true) => {
+                            if (resetSearch) setSearchQuery('');
+                            navigate(`/category/${id}`);
+                        }}
+                        onAdminClick={() => navigate('/admin/login')}
+                        searchQuery={searchQuery}
+                        onSearch={setSearchQuery}
+                        filteredProducts={filteredProducts}
+                        onProductClick={(p) => {
+                            setSearchQuery('');
+                            navigate(`/product/${p.id}`);
+                        }}
+                    >
+                        <Routes>
+                            <Route index element={
+                                <HomeView
+                                    products={filteredProducts}
+                                    categories={activeCategories}
+                                    bestsellerProducts={bestsellerProducts}
+                                    onProductClick={(p) => navigate(`/product/${p.id}`)}
+                                />
+                            } />
+                            <Route path="category/:id" element={
+                                <ListingView
+                                    products={filteredProducts}
+                                    categories={categories}
+                                    onProductClick={(p) => navigate(`/product/${p.id}`)}
+                                    onCategoryChange={(id) => navigate(`/category/${id}`)}
+                                    onHomeClick={() => {
+                                        setSearchQuery('');
+                                        navigate('/');
+                                    }}
+                                    searchQuery={searchQuery}
+                                />
+                            } />
+                            <Route path="product/:id" element={
+                                <ProductDetailView
+                                    allProducts={products}
+                                    onHomeClick={() => navigate('/')}
+                                    onProductClick={(p) => navigate(`/product/${p.id}`)}
+                                />
+                            } />
+                        </Routes>
+                    </PublicLayout>
+                } />
+            </Routes>
 
             <style>{`
         @keyframes fadeIn {
@@ -101,7 +142,7 @@ const App: React.FC = () => {
         .scrollbar-hide::-webkit-scrollbar { display: none; }
         .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
       `}</style>
-        </PublicLayout>
+        </div>
     );
 };
 

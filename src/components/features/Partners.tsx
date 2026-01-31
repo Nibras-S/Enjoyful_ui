@@ -5,7 +5,7 @@ const Partners: React.FC = () => {
     return (
         <div className="bg-white">
             {/* Also Available On Section */}
-            <section className="py-16 border-t border-gray-50">
+            <section className="py-12 lg:py-16 border-t border-gray-50">
                 <div className="max-w-7xl mx-auto px-6">
                     <h2 className="text-2xl lg:text-3xl font-black text-[#006d3e] text-center mb-12 uppercase tracking-[0.1em]">
                         Also available on
@@ -25,32 +25,29 @@ const Partners: React.FC = () => {
             </section>
 
             {/* Brand Philosophy Section - Matches new screenshot */}
-            <section className="relative overflow-hidden bg-[#eff8e8] py-20 lg:py-32">
+            <section className="relative overflow-hidden bg-[#eff8e8] py-16 lg:py-24">
                 <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
                     <div className="space-y-10 z-10 text-center lg:text-left">
                         <h2 className="text-4xl lg:text-5xl font-black text-[#006d3e] leading-tight tracking-tight italic">
-                            Mother Sparsh...
+                            Enjoyful Life...
                         </h2>
                         <div className="space-y-6 max-w-lg mx-auto lg:mx-0">
                             <p className="text-gray-800 text-lg lg:text-xl font-medium leading-relaxed">
-                                We believe in the beauty of Indian values and the wisdom of ancient rituals. In Providing the Purest Care for babies,
-                                ensuring every moment is filled with love and care.
+                                We believe in the beauty of life's simplest moments. In providing the Purest Care for your family,
+                                ensuring every day is filled with joy and well-being.
                             </p>
                         </div>
                         <button className="bg-[#006d3e] text-white px-10 py-4 rounded-xl font-bold text-sm hover:opacity-90 transition-all shadow-lg">
-                            Read About Mother Sparsh
+                            Our UAE Story
                         </button>
                     </div>
 
                     <div className="relative">
                         <div className="relative z-10">
                             <img
-                                src="https://mothersparsh.com/cdn/shop/files/Mother_Sparsh_Values_Image.jpg?v=1614332021"
-                                alt="Mother Sparsh Values"
+                                src="https://images.unsplash.com/photo-1544126592-807daa2b565b?auto=format&fit=crop&q=80&w=800"
+                                alt="Enjoyful Life Values"
                                 className="w-full h-auto object-cover rounded-3xl"
-                                onError={(e) => {
-                                    (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1544126592-807daa2b565b?auto=format&fit=crop&q=80&w=800";
-                                }}
                             />
                         </div>
                         {/* Decorative Vine Layer (Simulated with Absolute SVG or PNG) */}

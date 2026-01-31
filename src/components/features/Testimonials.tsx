@@ -21,7 +21,7 @@ const Testimonials: React.FC = () => {
     };
 
     return (
-        <section className="py-20 bg-white overflow-hidden relative">
+        <section className="py-12 lg:py-16 bg-white overflow-hidden relative">
             <div className="max-w-7xl mx-auto px-6 relative z-10">
                 <div className="flex flex-col items-center">
 

@@ -6,7 +6,7 @@ The Staff Portal is the central hub for managing the UAE product catalog.
 1. Scroll to the bottom of any public page.
 2. Locate the **"Staff Portal Access"** link in the "UAE Operations" column of the footer.
 3. **Mock Credentials**:
-   - **Email**: `admin@mothersparsh.ae` (Default)
+   - **Email**: `admin@enjoyfullife.ae` (Default)
    - **Password**: `admin123`
 
 ## Managing Inventory

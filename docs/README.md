@@ -1,6 +1,6 @@
-# Mother Sparsh UAE Showcase
+# Enjoyful Life UAE Showcase
 
-This project is a high-fidelity, read-only product catalog and administrative showcase for Mother Sparsh's expansion into the UAE market (Dubai, Abu Dhabi, Sharjah).
+This project is a high-fidelity, read-only product catalog and administrative showcase for Enjoyful Life's expansion into the UAE market (Dubai, Abu Dhabi, Sharjah).
 
 ## Project Purpose
 - **Consumer Showroom**: To provide a premium, nature-focused product discovery experience for UAE parents.
@@ -8,7 +8,8 @@ This project is a high-fidelity, read-only product catalog and administrative sh
 - **Architecture Validation**: Demonstrates a clean separation between public branding and administrative utility.
 
 ## Tech Stack
-- **Framework**: React 19 (ESM via esm.sh)
+- **Backend**: Express.js + SQLite3
+- **Framework**: React 19 (Vite)
 - **Styling**: Tailwind CSS (Utility-first)
 - **Language**: TypeScript (Strongly typed models)
 - **Icons/UI**: Custom SVG and Lucide-inspired iconography.

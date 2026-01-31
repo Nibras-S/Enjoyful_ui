@@ -9,82 +9,222 @@ interface Props {
     onLogout: () => void;
 }
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+
 const AdminDashboard: React.FC<Props> = ({ products, categories, onUpdateProducts, onUpdateCategories, onLogout }) => {
     const [activeTab, setActiveTab] = useState<'products' | 'categories'>('products');
     const [editingProduct, setEditingProduct] = useState<Product | null>(null);
     const [editingCategory, setEditingCategory] = useState<Category | null>(null);
     const [isProductModalOpen, setIsProductModalOpen] = useState(false);
     const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
-    // --- Category Handlers ---
-    const handleSaveCategory = (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        const formData = new FormData(e.currentTarget);
-        const categoryData: Partial<Category> = {
-            name: formData.get('name') as string,
-            slug: (formData.get('name') as string).toLowerCase().replace(/\s+/g, '-'),
-            status: formData.get('status') as any,
+    const getAuthHeaders = () => {
+        const token = localStorage.getItem('admin_token');
+        return {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
         };
-
-        if (editingCategory) {
-            onUpdateCategories(categories.map(c => c.id === editingCategory.id ? { ...c, ...categoryData } : c));
-        } else {
-            const newCat: Category = {
-                id: `cat-${Date.now()}`,
-                name: categoryData.name!,
-                slug: categoryData.slug!,
-                status: categoryData.status!,
-                bgColor: '#f8fafc',
-                borderColor: '#e2e8f0'
-            };
-            onUpdateCategories([...categories, newCat]);
-        }
-        setIsCategoryModalOpen(false);
-        setEditingCategory(null);
     };
 
-    const handleDeleteCategory = (id: string) => {
-        if (confirm('Delete category? Warning: Products assigned to this category will become unlinked.')) {
-            onUpdateCategories(categories.filter(c => c.id !== id));
+    // --- Category Handlers ---
+    const handleSaveCategory = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        setIsSubmitting(true);
+        const formData = new FormData(e.currentTarget);
+        const categoryData = {
+            name: formData.get('name') as string,
+            slug: (formData.get('name') as string).toLowerCase().replace(/\s+/g, '-'),
+            status: formData.get('status') as string,
+        };
+
+        try {
+            if (editingCategory) {
+                const res = await fetch(`${API_BASE_URL}/categories/${editingCategory.id}`, {
+                    method: 'PUT',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify(categoryData),
+                });
+                const data = await res.json();
+                if (data.success) {
+                    onUpdateCategories(categories.map(c => c.id === editingCategory.id ? { ...c, ...categoryData } : c));
+                }
+            } else {
+                const newId = `cat-${Date.now()}`;
+                const newCat: Category = {
+                    id: newId,
+                    ...categoryData,
+                    bgColor: '#f8fafc',
+                    borderColor: '#e2e8f0'
+                } as Category;
+
+                const res = await fetch(`${API_BASE_URL}/categories`, {
+                    method: 'POST',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify(newCat),
+                });
+                const data = await res.json();
+                if (data.success) {
+                    onUpdateCategories([...categories, newCat]);
+                }
+            }
+            setIsCategoryModalOpen(false);
+            setEditingCategory(null);
+        } catch (error) {
+            console.error('Failed to save category:', error);
+            alert('Error saving category. Check console.');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleDeleteCategory = async (id: string) => {
+        if (!confirm('Delete category? Warning: Products assigned to this category will become unlinked.')) return;
+        
+        try {
+            const res = await fetch(`${API_BASE_URL}/categories/${id}`, { 
+                method: 'DELETE',
+                headers: getAuthHeaders()
+            });
+            const data = await res.json();
+            if (data.success) {
+                onUpdateCategories(categories.filter(c => c.id !== id));
+            }
+        } catch (error) {
+            console.error('Failed to delete category:', error);
         }
     };
 
     // --- Product Handlers ---
-    const handleSaveProduct = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleSaveProduct = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        setIsSubmitting(true);
         const formData = new FormData(e.currentTarget);
-        const productData: Partial<Product> = {
+        const productData = {
             title: formData.get('title') as string,
             subtitle: formData.get('subtitle') as string,
             price: parseFloat(formData.get('price') as string),
             mrp: parseFloat(formData.get('mrp') as string),
+            discount: formData.get('discount') as string,
+            suitability: formData.get('suitability') as string,
+            description: formData.get('description') as string,
             category_id: formData.get('category_id') as string,
             is_active: formData.get('status') === 'active',
+            features: (formData.get('features') as string).split('\n').filter(s => s.trim()),
+            ingredients: (formData.get('ingredients') as string).split('\n').filter(s => s.trim()),
+            how_to_use: (formData.get('how_to_use') as string).split('\n').filter(s => s.trim()),
         };
 
-        if (editingProduct) {
-            onUpdateProducts(products.map(p => p.id === editingProduct.id ? { ...p, ...productData } : p));
-        } else {
-            const newProd: Product = {
-                ...products[0], // Copying defaults for simulation
-                id: `p-${Date.now()}`,
-                title: productData.title!,
-                subtitle: productData.subtitle!,
-                price: productData.price!,
-                mrp: productData.mrp!,
-                category_id: productData.category_id!,
-                is_active: productData.is_active!,
-                is_best_seller: false,
-                images: ['https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&q=80&w=800'] // Mock Cloudinary URL
-            };
-            onUpdateProducts([newProd, ...products]);
+        try {
+            if (editingProduct) {
+                const res = await fetch(`${API_BASE_URL}/products/${editingProduct.id}`, {
+                    method: 'PUT',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify(productData),
+                });
+                const data = await res.json();
+                if (data.success) {
+                    onUpdateProducts(products.map(p => p.id === editingProduct.id ? { ...p, ...productData } : p));
+                }
+            } else {
+                const newId = `p-${Date.now()}`;
+                const newProd: Product = {
+                    ...products[0], // Copying defaults
+                    id: newId,
+                    ...productData,
+                    is_best_seller: false,
+                    is_new_arrival: false,
+                    images: ['https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&q=80&w=800']
+                } as Product;
+
+                const res = await fetch(`${API_BASE_URL}/products`, {
+                    method: 'POST',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify(newProd),
+                });
+                const data = await res.json();
+                if (data.success) {
+                    onUpdateProducts([newProd, ...products]);
+                }
+            }
+            setIsProductModalOpen(false);
+            setEditingProduct(null);
+        } catch (error) {
+            console.error('Failed to save product:', error);
+            alert('Error saving product. Check console.');
+        } finally {
+            setIsSubmitting(false);
         }
-        setIsProductModalOpen(false);
-        setEditingProduct(null);
     };
 
-    const handleToggleBestSeller = (id: string) => {
-        onUpdateProducts(products.map(p => p.id === id ? { ...p, is_best_seller: !p.is_best_seller } : p));
+    const handleToggleBestSeller = async (id: string) => {
+        const product = products.find(p => p.id === id);
+        if (!product) return;
+
+        try {
+            const res = await fetch(`${API_BASE_URL}/products/${id}`, {
+                method: 'PUT',
+                headers: getAuthHeaders(),
+                body: JSON.stringify({ is_best_seller: !product.is_best_seller }),
+            });
+            const data = await res.json();
+            if (data.success) {
+                onUpdateProducts(products.map(p => p.id === id ? { ...p, is_best_seller: !p.is_best_seller } : p));
+            } else {
+                alert('Update failed: ' + (data.message || 'Unknown error'));
+            }
+        } catch (error) {
+            console.error('Failed to toggle bestseller:', error);
+            alert('Update failed. Please restart your backend server to apply database changes.');
+        }
+    };
+
+    const handleToggleNewArrival = async (id: string) => {
+        const product = products.find(p => p.id === id);
+        if (!product) return;
+        
+        console.log(`Frontend: Toggling New Arrival for ${id} to ${!product.is_new_arrival}`);
+
+        try {
+            const res = await fetch(`${API_BASE_URL}/products/${id}`, {
+                method: 'PUT',
+                headers: getAuthHeaders(),
+                body: JSON.stringify({ is_new_arrival: !product.is_new_arrival }),
+            });
+            const data = await res.json();
+            if (data.success) {
+                console.log('Frontend: Toggle success');
+                onUpdateProducts(products.map(p => p.id === id ? { ...p, is_new_arrival: !product.is_new_arrival } : p));
+            } else {
+                console.error('Frontend: Toggle failed', data);
+                alert('Update failed: ' + (data.message || 'Unknown error'));
+            }
+        } catch (error) {
+            console.error('Frontend: Network error', error);
+            alert('Update failed. Ensure the backend is running and you have restarted it.');
+        }
+    };
+
+    const handleDeleteProduct = async (id: string) => {
+        if (!confirm('Delete product? This action cannot be undone.')) return;
+        
+        try {
+            const res = await fetch(`${API_BASE_URL}/products/${id}`, { 
+                method: 'DELETE',
+                headers: getAuthHeaders()
+            });
+            const data = await res.json();
+            if (data.success) {
+                onUpdateProducts(products.filter(p => p.id !== id));
+            }
+        } catch (error) {
+            console.error('Failed to delete product:', error);
+        }
+    };
+
+    const handleLogout = () => {
+        localStorage.removeItem('admin_token');
+        onLogout();
     };
 
     return (
@@ -97,7 +237,7 @@ const AdminDashboard: React.FC<Props> = ({ products, categories, onUpdateProduct
                         </div>
                         <div>
                             <h1 className="text-3xl font-black text-gray-900 tracking-tighter">Staff Portal</h1>
-                            <p className="text-[10px] font-bold text-[#006d3e] uppercase tracking-widest">Supabase + Cloudinary Backend</p>
+                            <p className="text-[10px] font-bold text-[#006d3e] uppercase tracking-widest">SQLite Backend</p>
                         </div>
                     </div>
                     <div className="flex items-center space-x-3">
@@ -105,7 +245,7 @@ const AdminDashboard: React.FC<Props> = ({ products, categories, onUpdateProduct
                             <button onClick={() => setActiveTab('products')} className={`px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-widest transition-all ${activeTab === 'products' ? 'bg-[#006d3e] text-white' : 'text-gray-400'}`}>Products</button>
                             <button onClick={() => setActiveTab('categories')} className={`px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-widest transition-all ${activeTab === 'categories' ? 'bg-[#006d3e] text-white' : 'text-gray-400'}`}>Categories</button>
                         </div>
-                        <button onClick={onLogout} className="p-2 text-gray-400 hover:text-red-500 transition-colors">
+                        <button onClick={handleLogout} className="p-2 text-gray-400 hover:text-red-500 transition-colors">
                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
                         </button>
                     </div>
@@ -125,6 +265,7 @@ const AdminDashboard: React.FC<Props> = ({ products, categories, onUpdateProduct
                                         <th className="px-8 py-5">Category</th>
                                         <th className="px-8 py-5">Price (AED)</th>
                                         <th className="px-8 py-5">Bestseller</th>
+                                        <th className="px-8 py-5">New Arrival</th>
                                         <th className="px-8 py-5 text-right">Actions</th>
                                     </tr>
                                 </thead>
@@ -154,9 +295,15 @@ const AdminDashboard: React.FC<Props> = ({ products, categories, onUpdateProduct
                                                     {p.is_best_seller ? '★ Bestseller' : 'Featured?'}
                                                 </button>
                                             </td>
-                                            <td className="px-8 py-6 text-right">
-                                                <button onClick={() => { setEditingProduct(p); setIsProductModalOpen(true); }} className="p-2 text-gray-300 hover:text-blue-500 transition-colors"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg></button>
+                                            <td className="px-8 py-6">
+                                                <button onClick={() => handleToggleNewArrival(p.id)} className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest ${p.is_new_arrival ? 'bg-blue-100 text-blue-600 border border-blue-200' : 'bg-gray-100 text-gray-400'}`}>
+                                                    {p.is_new_arrival ? '✨ New Arrival' : 'Mark New?'}
+                                                </button>
                                             </td>
+                                            <td className="px-8 py-6 text-right space-x-2">
+    <button onClick={() => { setEditingProduct(p); setIsProductModalOpen(true); }} className="p-2 text-gray-300 hover:text-blue-500 transition-colors"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg></button>
+    <button onClick={() => handleDeleteProduct(p.id)} className="p-2 text-gray-300 hover:text-red-500 transition-colors"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
+</td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -209,28 +356,87 @@ const AdminDashboard: React.FC<Props> = ({ products, categories, onUpdateProduct
 
             {/* --- Modals --- */}
             {isProductModalOpen && (
-                <div className="fixed inset-0 z-[500] flex items-center justify-center p-6 bg-gray-900/40 backdrop-blur-md">
-                    <form onSubmit={handleSaveProduct} className="bg-white w-full max-w-xl rounded-[2.5rem] shadow-2xl p-10 space-y-6">
-                        <h3 className="text-2xl font-black text-gray-900">{editingProduct ? 'Edit Product' : 'Add Product'}</h3>
-                        <div className="grid grid-cols-2 gap-4">
+                <div className="fixed inset-0 z-[500] flex items-center justify-center p-6 bg-gray-900/40 backdrop-blur-md overflow-y-auto">
+                    <form onSubmit={handleSaveProduct} className="bg-white w-full max-w-2xl rounded-[2.5rem] shadow-2xl p-10 my-8 space-y-6 max-h-[90vh] overflow-y-auto scrollbar-hide">
+                        <div className="flex justify-between items-center mb-2">
+                            <h3 className="text-2xl font-black text-gray-900">{editingProduct ? 'Edit Product' : 'Add Product'}</h3>
+                            <button type="button" onClick={() => setIsProductModalOpen(false)} className="text-gray-400 hover:text-gray-600">
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" /></svg>
+                            </button>
+                        </div>
+                        
+                        <div className="grid grid-cols-2 gap-6">
                             <div className="col-span-2">
-                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block">Product Title</label>
-                                <input name="title" defaultValue={editingProduct?.title} required className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:border-[#006d3e] outline-none text-sm" />
+                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block tracking-widest">Product Title</label>
+                                <input name="title" defaultValue={editingProduct?.title} required className="w-full px-5 py-3.5 bg-gray-50 border border-gray-100 rounded-2xl focus:border-[#006d3e] focus:bg-white outline-none text-sm font-bold transition-all" placeholder="e.g. 99% Pure Water Baby Wipes" />
                             </div>
-                            <div>
-                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block">Price (AED)</label>
-                                <input name="price" type="number" step="0.01" defaultValue={editingProduct?.price} required className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:border-[#006d3e] outline-none text-sm" />
+
+                            <div className="col-span-2">
+                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block tracking-widest">Subtitle / Tagline</label>
+                                <input name="subtitle" defaultValue={editingProduct?.subtitle} className="w-full px-5 py-3.5 bg-gray-50 border border-gray-100 rounded-2xl focus:border-[#006d3e] focus:bg-white outline-none text-sm font-medium transition-all" placeholder="e.g. No.1 Choice of Dermatologists" />
                             </div>
+
                             <div>
-                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block">Category</label>
-                                <select name="category_id" defaultValue={editingProduct?.category_id} className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:border-[#006d3e] outline-none text-sm">
+                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block tracking-widest">Price (AED)</label>
+                                <input name="price" type="number" step="0.01" defaultValue={editingProduct?.price} required className="w-full px-5 py-3.5 bg-gray-50 border border-gray-100 rounded-2xl focus:border-[#006d3e] focus:bg-white outline-none text-sm font-black transition-all" />
+                            </div>
+
+                            <div>
+                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block tracking-widest">MRP (Strike-through)</label>
+                                <input name="mrp" type="number" step="0.01" defaultValue={editingProduct?.mrp} required className="w-full px-5 py-3.5 bg-gray-50 border border-gray-100 rounded-2xl focus:border-[#006d3e] focus:bg-white outline-none text-sm font-bold text-gray-400 transition-all" />
+                            </div>
+
+                            <div>
+                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block tracking-widest">Discount Text</label>
+                                <input name="discount" defaultValue={editingProduct?.discount} className="w-full px-5 py-3.5 bg-gray-50 border border-gray-100 rounded-2xl focus:border-[#006d3e] focus:bg-white outline-none text-sm font-bold text-orange-600 transition-all" placeholder="e.g. -30%" />
+                            </div>
+
+                            <div>
+                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block tracking-widest">Suitability</label>
+                                <input name="suitability" defaultValue={editingProduct?.suitability} className="w-full px-5 py-3.5 bg-gray-50 border border-gray-100 rounded-2xl focus:border-[#006d3e] focus:bg-white outline-none text-sm font-medium transition-all" placeholder="e.g. 0+ Months" />
+                            </div>
+
+                            <div>
+                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block tracking-widest">Category</label>
+                                <select name="category_id" defaultValue={editingProduct?.category_id} className="w-full px-5 py-3.5 bg-gray-50 border border-gray-100 rounded-2xl focus:border-[#006d3e] focus:bg-white outline-none text-sm font-bold transition-all appearance-none cursor-pointer">
                                     {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                                 </select>
                             </div>
+
+                            <div>
+                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block tracking-widest">Status</label>
+                                <select name="status" defaultValue={editingProduct?.is_active ? 'active' : 'inactive'} className="w-full px-5 py-3.5 bg-gray-50 border border-gray-100 rounded-2xl focus:border-[#006d3e] focus:bg-white outline-none text-sm font-bold transition-all appearance-none cursor-pointer">
+                                    <option value="active">Active (Visible)</option>
+                                    <option value="inactive">Inactive (Hidden)</option>
+                                </select>
+                            </div>
+
+                            <div className="col-span-2">
+                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block tracking-widest">Description</label>
+                                <textarea name="description" defaultValue={editingProduct?.description} rows={3} className="w-full px-5 py-3.5 bg-gray-50 border border-gray-100 rounded-2xl focus:border-[#006d3e] focus:bg-white outline-none text-sm font-medium transition-all resize-none" />
+                            </div>
+
+                            <div className="col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block tracking-widest text-center">Features (One per line)</label>
+                                    <textarea name="features" defaultValue={editingProduct?.features.join('\n')} rows={4} className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:border-[#006d3e] focus:bg-white outline-none text-[11px] font-medium transition-all resize-none" />
+                                </div>
+                                <div>
+                                    <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block tracking-widest text-center">Ingredients (One per line)</label>
+                                    <textarea name="ingredients" defaultValue={editingProduct?.ingredients.join('\n')} rows={4} className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:border-[#006d3e] focus:bg-white outline-none text-[11px] font-medium transition-all resize-none" />
+                                </div>
+                                <div>
+                                    <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block tracking-widest text-center">How to Use (One per line)</label>
+                                    <textarea name="how_to_use" defaultValue={editingProduct?.how_to_use.join('\n')} rows={4} className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:border-[#006d3e] focus:bg-white outline-none text-[11px] font-medium transition-all resize-none" />
+                                </div>
+                            </div>
                         </div>
-                        <div className="flex space-x-3 pt-4">
-                            <button type="submit" className="flex-1 bg-[#006d3e] text-white py-4 rounded-xl font-bold uppercase text-[10px] tracking-widest">Save Record</button>
-                            <button type="button" onClick={() => setIsProductModalOpen(false)} className="px-8 text-gray-400 font-bold uppercase text-[10px]">Cancel</button>
+
+                        <div className="flex space-x-4 pt-6">
+                            <button type="submit" disabled={isSubmitting} className="flex-[2] bg-[#006d3e] text-white py-5 rounded-[1.25rem] font-black uppercase text-[11px] tracking-widest shadow-xl shadow-green-900/20 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50">
+                                {isSubmitting ? 'Saving to SQLite...' : editingProduct ? 'Update Product Record' : 'Create New Product'}
+                            </button>
+                            <button type="button" onClick={() => setIsProductModalOpen(false)} className="flex-1 bg-gray-50 text-gray-400 py-5 rounded-[1.25rem] font-black uppercase text-[11px] tracking-widest hover:bg-gray-100 transition-all">Discard</button>
                         </div>
                     </form>
                 </div>
@@ -252,7 +458,9 @@ const AdminDashboard: React.FC<Props> = ({ products, categories, onUpdateProduct
                             </select>
                         </div>
                         <div className="flex space-x-3 pt-4">
-                            <button type="submit" className="flex-1 bg-[#006d3e] text-white py-4 rounded-xl font-bold uppercase text-[10px] tracking-widest">Create Category</button>
+                            <button type="submit" disabled={isSubmitting} className="flex-1 bg-[#006d3e] text-white py-4 rounded-xl font-bold uppercase text-[10px] tracking-widest disabled:opacity-50">
+                                {isSubmitting ? 'Creating...' : 'Create Category'}
+                            </button>
                             <button type="button" onClick={() => setIsCategoryModalOpen(false)} className="px-6 text-gray-400 font-bold uppercase text-[10px]">Back</button>
                         </div>
                     </form>

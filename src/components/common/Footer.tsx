@@ -56,7 +56,7 @@ const Footer: React.FC<Props> = ({ onAdminClick }) => {
                         <p><span className="font-black text-white">WhatsApp :</span> +971 50 XXX XXXX</p>
                         <p>
                             <span className="font-black text-white">Email :</span><br />
-                            <a href="mailto:care.uae@mothersparsh.com" className="hover:underline">care.uae@mothersparsh.com</a>
+                            <a href="mailto:care.uae@enjoyfullife.ae" className="hover:underline">care.uae@enjoyfullife.ae</a>
                         </p>
                     </div>
 
@@ -76,7 +76,7 @@ const Footer: React.FC<Props> = ({ onAdminClick }) => {
                     Showcase Only - Read Only Mode for UAE Market
                 </p>
                 <p className="text-[10px] font-medium text-gray-400 uppercase tracking-widest">
-                    © 2024, Mother Sparsh UAE. All Rights Reserved.
+                    © 2024, Enjoyful Life UAE. All Rights Reserved.
                 </p>
             </div>
         </footer>

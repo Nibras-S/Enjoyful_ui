@@ -9,7 +9,7 @@ const TrustBadges: React.FC = () => {
     ];
 
     return (
-        <section className="bg-white py-16 lg:py-24 border-t border-gray-50">
+        <section className="bg-white py-12 lg:py-16 border-t border-gray-50">
             <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 lg:gap-12">
                 {badges.map((badge, i) => (
                     <div key={i} className="flex flex-col items-center text-center space-y-3 lg:space-y-4 group">

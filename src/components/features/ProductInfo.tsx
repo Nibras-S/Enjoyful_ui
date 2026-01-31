@@ -71,7 +71,7 @@ const ProductInfo: React.FC<Props> = ({ product }) => {
                     <span className="text-[9px] lg:text-[10px] font-bold uppercase tracking-widest">UAE Availability</span>
                 </div>
                 <p className="text-[11px] lg:text-xs text-gray-600 leading-relaxed font-medium">
-                    Mother Sparsh products are distributed across major Emirates including Dubai, Abu Dhabi, and Sharjah.
+                    Enjoyful Life products are distributed across major Emirates including Dubai, Abu Dhabi, and Sharjah.
                 </p>
             </div>
 

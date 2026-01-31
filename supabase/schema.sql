@@ -1,5 +1,5 @@
 
--- MOTHER SPARSH UAE - SUPABASE SCHEMA
+-- ENJOYFUL LIFE UAE - SUPABASE SCHEMA
 
 -- 1. Create Categories Table
 CREATE TABLE categories (

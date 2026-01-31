@@ -1,33 +1,31 @@
 
-# Technical Architecture: Serverless CMS
+# Technical Architecture: Express + SQLite
 
-## Backend Philosophy: BaaS (Backend-as-a-Service)
-Unlike traditional apps with a custom Node.js/Python server, this project utilizes **Supabase** as a managed backend. 
+## Backend Philosophy: Local Lightweight API
+This project utilizes a custom **Express.js** backend with a local **SQLite** database for data persistence, specifically designed for the UAE showcase environment.
 
-### Key Benefits:
-1. **Auto-Generated APIs**: Supabase automatically creates a RESTful API based on our PostgreSQL schema (`supabase/schema.sql`).
-2. **Real-time Sync**: The frontend can subscribe to database changes (e.g., when an admin updates a product price).
-3. **Built-in Auth**: JWT-based authentication for the Staff Portal is handled directly by Supabase Auth.
+### Key Components:
+1. **Express REST API**: A structured Node.js server handling CRUD operations for products and categories.
+2. **SQLite Database**: A file-based relational database (`database.sqlite`) ensuring high-performance local storage without external dependencies.
+3. **TypeScript Models**: Strongly typed schema definitions using SQLite3 and TypeScript for robust data handling.
 
 ## Language & Logic Layer
-- **Database Language**: PostgreSQL (SQL).
-- **Frontend/Logic Language**: TypeScript.
-- **Communication Layer**: The `@supabase/supabase-js` client library handles all queries, eliminating the need for a separate backend "language" or custom endpoints.
+- **Database Layer**: SQLite3.
+- **Backend Framework**: Express.js (TypeScript).
+- **Communication Layer**: Standard `fetch` API calls from the frontend to the Express endpoints.
 
 ## Media Management
-- **Provider**: Cloudinary.
+- **Provider**: Unsplash (Generic Placeholder Assets).
 - **Workflow**: 
-  - Images are uploaded via the Cloudinary SDK.
-  - The resulting HTTPS URLs are stored in the `products.images` array in Supabase.
-  - The frontend fetches these URLs and utilizes Cloudinary's dynamic transformation (e.g., `q_auto`, `f_auto`) for performance.
+  - High-quality generic lifestyle images are pulled from Unsplash to maintain a premium look.
+  - Category banners utilize high-resolution nature and baby-focused photography.
 
 ## Root Directory Structure
 ```text
 /
-├── components/     # React UI components
-├── docs/           # Documentation for humans and AI agents
-├── supabase/       # SQL Schemas and DB migrations
-├── App.tsx         # Root Application logic
-├── constants.tsx   # Styling constants and initial mock data
-└── types.ts        # TypeScript interfaces for DB parity
+├── enjoyful_api/    # Express + SQLite Backend
+├── enjoyful_ui/     # React + Vite Frontend
+│   ├── src/         # UI Components and Logic
+│   ├── docs/        # Technical Documentation
+│   └── ...
 ```

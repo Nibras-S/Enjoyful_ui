@@ -13,13 +13,13 @@ interface Props {
 }
 
 const HomeView: React.FC<Props> = ({ products, categories, bestsellerProducts, onProductClick }) => {
-    const newArrivals = products.slice(0, 4);
+    const newArrivals = products.filter(p => p.is_new_arrival && p.is_active);
 
     return (
         <main className="animate-fadeIn">
             {/* HERO SECTION */}
             <section className="relative w-full overflow-hidden bg-[#eaf6ef]">
-                <div className="max-w-7xl mx-auto px-6 py-12 lg:py-24 flex flex-col lg:flex-row items-center justify-between">
+                <div className="max-w-7xl mx-auto px-6 pt-12 lg:pt-20 pb-16 lg:pb-24 flex flex-col lg:flex-row items-center justify-between">
                     <div className="max-w-xl z-10 space-y-4 lg:space-y-6 text-center lg:text-left">
                         <span className="text-[#006d3e] font-bold text-[10px] lg:text-sm uppercase tracking-[0.3em] block">Dubai • Abu Dhabi • Sharjah</span>
                         <h2 className="text-3xl sm:text-5xl lg:text-7xl xl:text-8xl font-black text-gray-900 leading-[1.1] tracking-tighter">
@@ -37,17 +37,15 @@ const HomeView: React.FC<Props> = ({ products, categories, bestsellerProducts, o
                     </div>
                     <div className="mt-12 lg:mt-0 relative hidden lg:block select-none pointer-events-none">
                         <div className="absolute inset-0 bg-green-200/50 rounded-full blur-[120px] -z-10 animate-pulse"></div>
-                        <img
-                            src="https://mothersparsh.com/cdn/shop/files/Mother_Sparsh_Logo_400x400.png?v=1614332021"
-                            className="w-48 lg:w-[450px] opacity-10 filter grayscale brightness-50"
-                            alt="Background"
-                        />
+                        <div className="w-48 lg:w-[450px] opacity-10 flex items-center justify-center">
+                            <span className="text-6xl lg:text-9xl font-black text-[#006d3e] tracking-tighter uppercase italic">Enjoyful Life</span>
+                        </div>
                     </div>
                 </div>
             </section>
 
             {/* CATEGORY SECTION */}
-            <section className="max-w-7xl mx-auto py-12 lg:py-20 px-6">
+            <section className="max-w-7xl mx-auto py-12 lg:py-16 px-6">
                 <div className="flex flex-col items-center mb-10 lg:mb-14">
                     <h2 className="text-3xl lg:text-4xl font-black text-[#006d3e] tracking-tight italic">Shop by Category</h2>
                 </div>
@@ -78,13 +76,13 @@ const HomeView: React.FC<Props> = ({ products, categories, bestsellerProducts, o
             </section>
 
             {/* BESTSELLERS SECTION */}
-            <section className="bg-white py-12 lg:py-20 overflow-hidden">
+            <section className="bg-white py-12 lg:py-16 overflow-hidden">
                 <div className="max-w-7xl mx-auto px-6">
                     <div className="flex items-center justify-between mb-8 lg:mb-12">
                         <div className="space-y-1 lg:space-y-2">
                             <h2 className="text-2xl lg:text-4xl font-black text-[#006d3e] tracking-tight italic">Our Bestsellers</h2>
                             <p className="text-gray-500 text-[10px] lg:text-sm max-w-2xl leading-relaxed font-medium">
-                                Shop top-selling Mother Sparsh baby care essentials. Trusted by moms, our bestsellers provide natural, gentle care.
+                                Shop top-selling Enjoyful Life baby care essentials. Trusted by families, our bestsellers provide natural, gentle care.
                             </p>
                         </div>
                         <button className="flex-shrink-0 px-4 py-2 border border-[#006d3e] text-[#006d3e] rounded-lg text-[10px] font-bold uppercase tracking-widest hover:bg-green-50 transition-all">
@@ -103,13 +101,13 @@ const HomeView: React.FC<Props> = ({ products, categories, bestsellerProducts, o
             </section>
 
             {/* NEW ARRIVALS SECTION */}
-            <section className="bg-[#fafafa] py-12 lg:py-20 overflow-hidden">
+            <section className="bg-[#fafafa] py-12 lg:py-16 overflow-hidden">
                 <div className="max-w-7xl mx-auto px-6">
                     <div className="flex items-center justify-between mb-8 lg:mb-12">
                         <div className="space-y-1 lg:space-y-2">
                             <h2 className="text-2xl lg:text-4xl font-black text-[#006d3e] tracking-tight italic">New Arrivals</h2>
                             <p className="text-gray-500 text-[10px] lg:text-sm max-w-2xl leading-relaxed font-medium">
-                                Discover our latest additions to the Mother Sparsh collection. Fresh products, same trusted quality.
+                                Discover our latest additions to the Enjoyful Life collection. Fresh products, same trusted quality.
                             </p>
                         </div>
                         <button className="flex-shrink-0 px-4 py-2 border border-[#006d3e] text-[#006d3e] rounded-lg text-[10px] font-bold uppercase tracking-widest hover:bg-green-50 transition-all">
@@ -128,7 +126,7 @@ const HomeView: React.FC<Props> = ({ products, categories, bestsellerProducts, o
             </section>
 
             {/* CONCERN SECTION */}
-            <section className="bg-white py-16 lg:py-24">
+            <section className="bg-white py-12 lg:py-16">
                 <div className="max-w-7xl mx-auto px-6">
                     <div className="flex flex-col items-center mb-10 lg:mb-16 text-center">
                         <h2 className="text-3xl lg:text-4xl font-black text-[#006d3e] tracking-tight italic">Shop By Concern</h2>
