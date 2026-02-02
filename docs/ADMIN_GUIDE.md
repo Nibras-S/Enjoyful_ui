@@ -1,30 +1,40 @@
-# Staff Portal Guide
+# Admin Guide: Product Management
 
-The Staff Portal is the central hub for managing the UAE product catalog.
+Welcome to the Enjoyful Life Admin Portal. This guide explains how to manage your product catalog.
 
-## Accessing the Portal
-1. Scroll to the bottom of any public page.
-2. Locate the **"Staff Portal Access"** link in the "UAE Operations" column of the footer.
-3. **Mock Credentials**:
-   - **Email**: `admin@mothersparsh.ae` (Default)
-   - **Password**: `admin123`
+## Authentication
+- **URL**: `/admin`
+- **Credentials**: Managed via the backend `.env` file (`ADMIN_EMAIL` and `ADMIN_PASSWORD`).
 
-## Managing Inventory
-The dashboard provides a professional data-table view for CRUD (Create, Read, Update, Delete) operations.
+## 1. Bulk Onboarding (Recommended)
+This is the fastest way to add 100+ products at once.
 
-### 1. Adding a Product
-Click the **"+ Add New Product"** button. A modal will appear allowing you to define:
-- Title & Subtitle (Tagline)
-- Pricing (AED) and MRP
-- Category assignment (Baby, Kids, etc.)
+### Step A: Prepare the ZIP file
+Create a folder containing:
+1. **Metadata**: An Excel file (`.xlsx`) with product details.
+2. **Images**: A subfolder containing all product photos.
 
-### 2. Bestseller Placement
-The "Status" column contains a toggle for **"Mark Bestseller"**. 
-- Toggling this to "★ Bestseller" will automatically push the product to the **"Our Bestsellers"** section on the public Home page.
+### Step B: Naming Convention
+- **Product ID**: Must match between Excel and Image Filename.
+- **Image Rule**: `[ID]-[index].[ext]`
+  - `001-1.jpg` (Main Cover)
+  - `001-2.png` (Gallery Photo)
 
-### 3. Editing/Deleting
-- Use the **Pencil Icon** to modify existing product metadata.
-- Use the **Trash Icon** to remove a product from the UAE catalog. *Note: This is an in-memory deletion and will reset on page refresh.*
+### Step C: Upload
+1. Go to the **Products** tab.
+2. Click **Bulk Onboard (ZIP)**.
+3. Select your ZIP file and click **Initialize**.
+4. Watch the real-time log for status.
 
-## Security Notes
-The current implementation uses a simulated authentication flow. In a production environment, this would be replaced with a JWT-based Auth provider or NextAuth.js.
+## 2. Managing History & Errors
+If some products fail to upload:
+1. Go to the **Uploads** tab.
+2. Find your recent upload in the list.
+3. Click the red **Rejected** number.
+4. View the exact Product ID and Error reason.
+5. Fix the Excel and re-upload (it will skip successful ones and only update the fixes).
+
+## 3. Single Product Management
+- **Add New**: Click "+ New Product" for manual entry.
+- **Edit**: Click the pencil icon on any product row.
+- **Bestsellers**: Click the star icon to toggle a product's "Bestseller" status on the home page.

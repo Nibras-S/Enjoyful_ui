@@ -71,10 +71,7 @@ const Footer: React.FC<Props> = ({ onAdminClick }) => {
                 </div>
             </div>
 
-            <div className="max-w-7xl mx-auto px-6 pt-8 border-t border-white/10 text-center space-y-4">
-                <p className="text-[10px] sm:text-[11px] font-black text-white uppercase tracking-[0.2em] bg-white/10 py-2.5 rounded-full inline-block px-8">
-                    Showcase Only - Read Only Mode for UAE Market
-                </p>
+            <div className="max-w-7xl mx-auto px-6 pt-8 border-t border-white/10 text-center space-y-4">                
                 <p className="text-[10px] font-medium text-gray-400 uppercase tracking-widest">
                     © 2024, Mother Sparsh UAE. All Rights Reserved.
                 </p>

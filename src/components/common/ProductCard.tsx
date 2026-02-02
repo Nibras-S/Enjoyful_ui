@@ -53,7 +53,7 @@ const ProductCard: React.FC<Props> = ({ product, onClick }) => {
                         ))}
                     </div>
                     <div className="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">
-                        {product.rating} | {product.reviewsCount} Reviews
+                        {product.rating} | {product.reviews_count} Reviews
                     </div>
                 </div>
 

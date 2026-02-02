@@ -25,28 +25,28 @@ export const PRODUCTS: Product[] = [
         title: '99% Pure Water Unscented Baby Wipes Combo',
         subtitle: 'No.1 Choice of Dermatologists',
         mrp: 120.00, price: 84.00, discount: '-30%',
-        rating: 4.7, reviewsCount: 712, suitability: '0+ months',
+        rating: 4.7, reviews_count: 712, suitability: '0+ months',
         category_id: 'cat-1', type: 'Wipes',
         is_active: true, is_best_seller: true,
         description: 'Mother Sparsh 99% Pure Water Unscented Baby Wipes are specially crafted for newborns.',
         images: ['https://images.unsplash.com/photo-1584043720379-b56cd9199c94?auto=format&fit=crop&q=80&w=800'],
         features: ['99% Pure Water', 'Plant-Based Fabric'],
         ingredients: ['Purified Water', 'Aloe Vera'],
-        howToUse: ['Peel back label', 'Wipe', 'Reseal']
+        how_to_use: ['Peel back label', 'Wipe', 'Reseal']
     },
     {
         id: 'p2',
         title: 'Premium Newborn Baby Gift Box',
         subtitle: 'Premium Gift Box for Baby',
         mrp: 180.00, price: 125.00, discount: '-30%',
-        rating: 4.8, reviewsCount: 8, suitability: 'Newborns',
+        rating: 4.8, reviews_count: 8, suitability: 'Newborns',
         category_id: 'cat-4', type: 'Combos',
         is_active: true, is_best_seller: true,
         description: 'A perfect blessings from nature box for newborns.',
         images: ['https://images.unsplash.com/photo-1544126592-807daa2b565b?auto=format&fit=crop&q=80&w=800'],
         features: ['Gift Ready'],
         ingredients: ['Natural Extracts'],
-        howToUse: ['Unbox']
+        how_to_use: ['Unbox']
     }
 ];
 

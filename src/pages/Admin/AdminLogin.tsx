@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { apiFetch } from '@/utils/api';
 
 interface Props {
     onLogin: () => void;
@@ -7,14 +8,31 @@ interface Props {
 
 const AdminLogin: React.FC<Props> = ({ onLogin, onCancel }) => {
     const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
 
-    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        setError('');
+        setLoading(true);
+
         const formData = new FormData(e.currentTarget);
-        if (formData.get('password') === 'admin123') { // Simple mock auth
-            onLogin();
-        } else {
-            setError('Invalid credentials for UAE Portal');
+        const email = formData.get('email');
+        const password = formData.get('password');
+
+        try {
+            const data = await apiFetch('/auth/login', {
+                method: 'POST',
+                body: JSON.stringify({ email, password }),
+            });
+
+            if (data.token) {
+                localStorage.setItem('admin_token', data.token);
+                onLogin();
+            }
+        } catch (err: any) {
+            setError(err.message || 'Invalid credentials for UAE Portal');
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -33,7 +51,7 @@ const AdminLogin: React.FC<Props> = ({ onLogin, onCancel }) => {
                             name="email"
                             type="email"
                             placeholder="Admin Email"
-                            defaultValue="admin@mothersparsh.ae"
+                            defaultValue="admin@enjoyfullife.ae"
                             className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl outline-none focus:border-[#006d3e] transition-all text-sm font-medium"
                         />
                         <input
@@ -44,8 +62,11 @@ const AdminLogin: React.FC<Props> = ({ onLogin, onCancel }) => {
                         />
                     </div>
                     {error && <p className="text-red-500 text-[10px] font-black uppercase text-center">{error}</p>}
-                    <button className="w-full bg-[#006d3e] text-white py-5 rounded-2xl font-black uppercase text-[10px] tracking-[0.2em] shadow-xl hover:bg-[#004d2e] transition-all">
-                        Secure Entry
+                    <button 
+                        disabled={loading}
+                        className="w-full bg-[#006d3e] text-white py-5 rounded-2xl font-black uppercase text-[10px] tracking-[0.2em] shadow-xl hover:bg-[#004d2e] transition-all disabled:opacity-50"
+                    >
+                        {loading ? 'Authenticating...' : 'Secure Entry'}
                     </button>
                     <button type="button" onClick={onCancel} className="w-full text-gray-400 font-bold uppercase text-[9px] tracking-widest hover:text-gray-900">
                         Return to Public Store

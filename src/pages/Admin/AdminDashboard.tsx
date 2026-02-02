@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Product, Category } from '@/types';
+import { apiFetch } from '@/utils/api';
 
 interface Props {
     products: Product[];
@@ -10,11 +11,101 @@ interface Props {
 }
 
 const AdminDashboard: React.FC<Props> = ({ products, categories, onUpdateProducts, onUpdateCategories, onLogout }) => {
-    const [activeTab, setActiveTab] = useState<'products' | 'categories'>('products');
+    const [activeTab, setActiveTab] = useState<'products' | 'categories' | 'uploads'>('products');
     const [editingProduct, setEditingProduct] = useState<Product | null>(null);
     const [editingCategory, setEditingCategory] = useState<Category | null>(null);
     const [isProductModalOpen, setIsProductModalOpen] = useState(false);
     const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+    
+    // Bulk Onboarding
+    const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
+    const [bulkResults, setBulkResults] = useState<any>(null);
+    const [uploading, setUploading] = useState(false);
+    const [uploadLog, setUploadLog] = useState<{ message: string, phase: string }[]>([]);
+    const [uploadProgress, setUploadProgress] = useState<{ current: number, total: number } | null>(null);
+
+    // Upload History
+    const [uploadHistory, setUploadHistory] = useState<any[]>([]);
+    const [selectedHistoryErrors, setSelectedHistoryErrors] = useState<string[] | null>(null);
+
+    React.useEffect(() => {
+        fetchUploadHistory();
+    }, []);
+
+    const fetchUploadHistory = async () => {
+        try {
+            const res = await apiFetch('/uploads/history');
+            setUploadHistory(res.data);
+        } catch (err) {
+            console.error('Failed to fetch history:', err);
+        }
+    };
+
+    const handleBulkUpload = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const formData = new FormData(e.currentTarget);
+        const file = formData.get('file') as File;
+        if (!file) return;
+
+        setUploading(true);
+        setBulkResults(null);
+        setUploadLog([{ phase: 'UPLOAD', message: 'Sending ZIP to server...' }]);
+        setUploadProgress(null);
+
+        const token = localStorage.getItem('admin_token');
+        const API_URL = (import.meta as any).env.VITE_API_URL || 'http://localhost:5000/api';
+
+        try {
+            const response = await fetch(`${API_URL}/products/bulk`, {
+                method: 'POST',
+                headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+                body: formData,
+            });
+
+            if (!response.ok) throw new Error('Upload failed');
+
+            const reader = response.body?.getReader();
+            const decoder = new TextDecoder();
+
+            if (!reader) throw new Error('No stream reader');
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                const chunk = decoder.decode(value, { stream: true });
+                const lines = chunk.split('\n').filter(l => l.trim());
+
+                for (const line of lines) {
+                    try {
+                        const status = JSON.parse(line);
+                        setUploadLog(prev => [{ phase: status.phase, message: status.message || prev[0].message }, ...prev.slice(0, 4)]);
+                        
+                        if (status.current) {
+                            setUploadProgress({ current: status.current, total: status.total });
+                        }
+
+                        if (status.phase === 'COMPLETED') {
+                            setBulkResults(status.results);
+                            const productsRes = await apiFetch('/products');
+                            onUpdateProducts(productsRes.data);
+                            fetchUploadHistory();
+                        }
+                        
+                        if (status.phase === 'ERROR') {
+                            throw new Error(status.message);
+                        }
+                    } catch (err) {
+                        console.error('Error parsing status chunk:', err);
+                    }
+                }
+            }
+        } catch (err: any) {
+            alert(err.message || 'Bulk upload failed');
+        } finally {
+            setUploading(false);
+        }
+    };
 
     // --- Category Handlers ---
     const handleSaveCategory = (e: React.FormEvent<HTMLFormElement>) => {
@@ -49,38 +140,79 @@ const AdminDashboard: React.FC<Props> = ({ products, categories, onUpdateProduct
         }
     };
 
+    const [uploadingImages, setUploadingImages] = useState(false);
+    const [previewImages, setPreviewImages] = useState<string[]>([]);
+
+    const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = e.target.files;
+        if (!files || files.length === 0) return;
+
+        setUploadingImages(true);
+        const uploadedUrls: string[] = [];
+
+        for (let i = 0; i < files.length; i++) {
+            const formData = new FormData();
+            formData.append('image', files[i]);
+
+            try {
+                const data = await apiFetch('/upload', {
+                    method: 'POST',
+                    body: formData,
+                });
+                if (data.success) {
+                    uploadedUrls.push(data.url);
+                }
+            } catch (err) {
+                console.error('Upload failed:', err);
+            }
+        }
+
+        setPreviewImages(prev => [...prev, ...uploadedUrls]);
+        setUploadingImages(false);
+    };
+
     // --- Product Handlers ---
-    const handleSaveProduct = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleSaveProduct = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const formData = new FormData(e.currentTarget);
-        const productData: Partial<Product> = {
+        
+        const productData: any = {
             title: formData.get('title') as string,
             subtitle: formData.get('subtitle') as string,
             price: parseFloat(formData.get('price') as string),
             mrp: parseFloat(formData.get('mrp') as string),
+            discount: formData.get('discount') as string,
             category_id: formData.get('category_id') as string,
+            description: formData.get('description') as string,
+            suitability: formData.get('suitability') as string,
+            features: (formData.get('features') as string).split('|').map(s => s.trim()),
+            ingredients: (formData.get('ingredients') as string).split('|').map(s => s.trim()),
+            how_to_use: (formData.get('how_to_use') as string).split('|').map(s => s.trim()),
             is_active: formData.get('status') === 'active',
+            images: previewImages,
         };
 
-        if (editingProduct) {
-            onUpdateProducts(products.map(p => p.id === editingProduct.id ? { ...p, ...productData } : p));
-        } else {
-            const newProd: Product = {
-                ...products[0], // Copying defaults for simulation
-                id: `p-${Date.now()}`,
-                title: productData.title!,
-                subtitle: productData.subtitle!,
-                price: productData.price!,
-                mrp: productData.mrp!,
-                category_id: productData.category_id!,
-                is_active: productData.is_active!,
-                is_best_seller: false,
-                images: ['https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&q=80&w=800'] // Mock Cloudinary URL
-            };
-            onUpdateProducts([newProd, ...products]);
+        try {
+            if (editingProduct) {
+                await apiFetch(`/products/${editingProduct.id}`, {
+                    method: 'PUT',
+                    body: JSON.stringify(productData),
+                });
+            } else {
+                await apiFetch('/products', {
+                    method: 'POST',
+                    body: JSON.stringify(productData),
+                });
+            }
+            
+            const productsRes = await apiFetch('/products');
+            onUpdateProducts(productsRes.data);
+            setIsProductModalOpen(false);
+            setEditingProduct(null);
+            setPreviewImages([]);
+        } catch (err: any) {
+            alert(err.message || 'Failed to save product');
         }
-        setIsProductModalOpen(false);
-        setEditingProduct(null);
     };
 
     const handleToggleBestSeller = (id: string) => {
@@ -104,6 +236,7 @@ const AdminDashboard: React.FC<Props> = ({ products, categories, onUpdateProduct
                         <div className="flex bg-white p-1 rounded-xl shadow-sm border border-gray-100">
                             <button onClick={() => setActiveTab('products')} className={`px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-widest transition-all ${activeTab === 'products' ? 'bg-[#006d3e] text-white' : 'text-gray-400'}`}>Products</button>
                             <button onClick={() => setActiveTab('categories')} className={`px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-widest transition-all ${activeTab === 'categories' ? 'bg-[#006d3e] text-white' : 'text-gray-400'}`}>Categories</button>
+                            <button onClick={() => setActiveTab('uploads')} className={`px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-widest transition-all ${activeTab === 'uploads' ? 'bg-[#006d3e] text-white' : 'text-gray-400'}`}>Uploads</button>
                         </div>
                         <button onClick={onLogout} className="p-2 text-gray-400 hover:text-red-500 transition-colors">
                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
@@ -115,7 +248,15 @@ const AdminDashboard: React.FC<Props> = ({ products, categories, onUpdateProduct
                     <div className="space-y-6">
                         <div className="flex justify-between items-center">
                             <h2 className="text-xl font-bold text-gray-800">Product Inventory</h2>
-                            <button onClick={() => { setEditingProduct(null); setIsProductModalOpen(true); }} className="bg-[#006d3e] text-white px-6 py-2.5 rounded-xl font-bold text-[10px] uppercase tracking-widest">+ New Product</button>
+                            <div className="flex space-x-3">
+                                <button 
+                                    onClick={() => setIsBulkModalOpen(true)}
+                                    className="bg-gray-100 text-gray-600 px-6 py-2.5 rounded-xl font-bold text-[10px] uppercase tracking-widest hover:bg-gray-200 transition-all"
+                                >
+                                    Bulk Onboard (ZIP)
+                                </button>
+                                <button onClick={() => { setEditingProduct(null); setIsProductModalOpen(true); }} className="bg-[#006d3e] text-white px-6 py-2.5 rounded-xl font-bold text-[10px] uppercase tracking-widest">+ New Product</button>
+                            </div>
                         </div>
                         <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
                             <table className="w-full text-left">
@@ -163,7 +304,7 @@ const AdminDashboard: React.FC<Props> = ({ products, categories, onUpdateProduct
                             </table>
                         </div>
                     </div>
-                ) : (
+                ) : activeTab === 'categories' ? (
                     <div className="space-y-6">
                         <div className="flex justify-between items-center">
                             <h2 className="text-xl font-bold text-gray-800">Category CMS</h2>
@@ -204,22 +345,97 @@ const AdminDashboard: React.FC<Props> = ({ products, categories, onUpdateProduct
                             </table>
                         </div>
                     </div>
+                ) : (
+                    <div className="space-y-6">
+                        <div className="flex justify-between items-center">
+                            <h2 className="text-xl font-bold text-gray-800">Upload History</h2>
+                            <button onClick={fetchUploadHistory} className="text-[10px] font-black uppercase text-[#006d3e] bg-green-50 px-4 py-2 rounded-xl border border-green-100 hover:bg-green-100 transition-all">Refresh Logs</button>
+                        </div>
+                        <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+                            <table className="w-full text-left">
+                                <thead className="bg-gray-50/50 border-b border-gray-100">
+                                    <tr className="text-[10px] font-black uppercase text-gray-400 tracking-widest">
+                                        <th className="px-8 py-5">Date & Filename</th>
+                                        <th className="px-8 py-5">Total</th>
+                                        <th className="px-8 py-5">Success</th>
+                                        <th className="px-8 py-5">Rejected</th>
+                                        <th className="px-8 py-5 text-right">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-50">
+                                    {uploadHistory.map(item => (
+                                        <tr key={item.id} className="hover:bg-gray-50/30 transition-colors">
+                                            <td className="px-8 py-6">
+                                                <div className="text-sm font-bold text-gray-800">{item.filename}</div>
+                                                <div className="text-[9px] text-gray-400 font-mono italic">{new Date(item.created_at).toLocaleString()}</div>
+                                            </td>
+                                            <td className="px-8 py-6 text-sm font-black text-gray-900">{item.total_records}</td>
+                                            <td className="px-8 py-6">
+                                                <span className="text-[10px] font-black text-green-600 bg-green-50 px-3 py-1 rounded-full border border-green-100">{item.successful_records}</span>
+                                            </td>
+                                            <td className="px-8 py-6">
+                                                <button 
+                                                    disabled={item.failed_records === 0}
+                                                    onClick={() => setSelectedHistoryErrors(item.errors)}
+                                                    className={`text-[10px] font-black px-3 py-1 rounded-full border transition-all ${
+                                                        item.failed_records > 0 
+                                                        ? 'text-red-600 bg-red-50 border-red-100 hover:bg-red-100' 
+                                                        : 'text-gray-300 bg-gray-50 border-gray-50 cursor-default'
+                                                    }`}
+                                                >
+                                                    {item.failed_records}
+                                                </button>
+                                            </td>
+                                            <td className="px-8 py-6 text-right">
+                                                <span className={`text-[9px] font-black uppercase tracking-widest ${item.failed_records === 0 ? 'text-green-500' : 'text-orange-500'}`}>
+                                                    {item.failed_records === 0 ? '✓ Clean' : '⚠ with issues'}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                    {uploadHistory.length === 0 && (
+                                        <tr>
+                                            <td colSpan={5} className="px-8 py-20 text-center text-gray-400 font-medium italic text-sm">No upload history found.</td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 )}
             </div>
 
             {/* --- Modals --- */}
             {isProductModalOpen && (
-                <div className="fixed inset-0 z-[500] flex items-center justify-center p-6 bg-gray-900/40 backdrop-blur-md">
-                    <form onSubmit={handleSaveProduct} className="bg-white w-full max-w-xl rounded-[2.5rem] shadow-2xl p-10 space-y-6">
-                        <h3 className="text-2xl font-black text-gray-900">{editingProduct ? 'Edit Product' : 'Add Product'}</h3>
+                <div className="fixed inset-0 z-[500] flex items-center justify-center p-6 bg-gray-900/40 backdrop-blur-md overflow-y-auto">
+                    <form onSubmit={handleSaveProduct} className="bg-white w-full max-w-2xl rounded-[2.5rem] shadow-2xl p-10 space-y-6 my-auto">
+                        <div className="flex justify-between items-center">
+                            <h3 className="text-2xl font-black text-gray-900">{editingProduct ? 'Edit Product' : 'Add Product'}</h3>
+                            <div className="flex items-center space-x-2">
+                                <span className="text-[10px] font-bold text-gray-400 uppercase">Status</span>
+                                <select name="status" defaultValue={editingProduct?.is_active ? 'active' : 'inactive'} className="bg-gray-50 border-none text-[10px] font-black uppercase text-[#006d3e] rounded-lg px-2 py-1 outline-none">
+                                    <option value="active">Active</option>
+                                    <option value="inactive">Inactive</option>
+                                </select>
+                            </div>
+                        </div>
+
                         <div className="grid grid-cols-2 gap-4">
                             <div className="col-span-2">
                                 <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block">Product Title</label>
                                 <input name="title" defaultValue={editingProduct?.title} required className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:border-[#006d3e] outline-none text-sm" />
                             </div>
+                            <div className="col-span-2">
+                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block">Subtitle / Short Info</label>
+                                <input name="subtitle" defaultValue={editingProduct?.subtitle} className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:border-[#006d3e] outline-none text-sm" />
+                            </div>
                             <div>
                                 <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block">Price (AED)</label>
                                 <input name="price" type="number" step="0.01" defaultValue={editingProduct?.price} required className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:border-[#006d3e] outline-none text-sm" />
+                            </div>
+                            <div>
+                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block">MRP (Before Discount)</label>
+                                <input name="mrp" type="number" step="0.01" defaultValue={editingProduct?.mrp} required className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:border-[#006d3e] outline-none text-sm" />
                             </div>
                             <div>
                                 <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block">Category</label>
@@ -227,10 +443,47 @@ const AdminDashboard: React.FC<Props> = ({ products, categories, onUpdateProduct
                                     {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                                 </select>
                             </div>
+                            <div>
+                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block">Discount Text (e.g. -20%)</label>
+                                <input name="discount" defaultValue={editingProduct?.discount} className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:border-[#006d3e] outline-none text-sm" />
+                            </div>
+                            <div className="col-span-2">
+                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block">Description</label>
+                                <textarea name="description" defaultValue={editingProduct?.description} rows={3} className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:border-[#006d3e] outline-none text-sm resize-none" />
+                            </div>
+                            <div className="col-span-2">
+                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block">Suitability</label>
+                                <input name="suitability" defaultValue={editingProduct?.suitability} className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:border-[#006d3e] outline-none text-sm" />
+                            </div>
+                            <div className="col-span-2">
+                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block">Images (Multiple)</label>
+                                <div className="flex flex-wrap gap-2 mb-2">
+                                    {previewImages.map((url, i) => (
+                                        <div key={i} className="relative w-16 h-16 bg-gray-50 rounded-lg border overflow-hidden">
+                                            <img src={url} className="w-full h-full object-contain" />
+                                            <button type="button" onClick={() => setPreviewImages(prev => prev.filter((_, idx) => idx !== i))} className="absolute top-0 right-0 bg-red-500 text-white p-0.5 rounded-bl-lg"><svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" /></svg></button>
+                                        </div>
+                                    ))}
+                                    <label className="w-16 h-16 border-2 border-dashed border-gray-200 rounded-lg flex items-center justify-center cursor-pointer hover:border-[#006d3e] transition-colors">
+                                        <input type="file" multiple accept="image/*" onChange={handleImageUpload} className="hidden" />
+                                        <svg className="w-6 h-6 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
+                                    </label>
+                                </div>
+                                {uploadingImages && <div className="text-[9px] font-bold text-[#006d3e] animate-pulse uppercase tracking-widest">Uploading Assets...</div>}
+                            </div>
+                            <div className="col-span-2">
+                                <label className="text-[10px] font-black uppercase text-gray-400 mb-1 block">Features / Ingredients / How to Use (Separated by |)</label>
+                                <div className="space-y-2">
+                                    <input name="features" placeholder="Feature 1 | Feature 2 | Feature 3" defaultValue={editingProduct?.features?.join(' | ')} className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:border-[#006d3e] outline-none text-sm" />
+                                    <input name="ingredients" placeholder="Ingredient 1 | Ingredient 2" defaultValue={editingProduct?.ingredients?.join(' | ')} className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:border-[#006d3e] outline-none text-sm" />
+                                    <input name="how_to_use" placeholder="Step 1 | Step 2" defaultValue={editingProduct?.how_to_use?.join(' | ')} className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:border-[#006d3e] outline-none text-sm" />
+                                </div>
+                            </div>
                         </div>
+
                         <div className="flex space-x-3 pt-4">
-                            <button type="submit" className="flex-1 bg-[#006d3e] text-white py-4 rounded-xl font-bold uppercase text-[10px] tracking-widest">Save Record</button>
-                            <button type="button" onClick={() => setIsProductModalOpen(false)} className="px-8 text-gray-400 font-bold uppercase text-[10px]">Cancel</button>
+                            <button type="submit" className="flex-1 bg-[#006d3e] text-white py-4 rounded-xl font-bold uppercase text-[10px] tracking-widest">Save Product</button>
+                            <button type="button" onClick={() => { setIsProductModalOpen(false); setPreviewImages([]); }} className="px-8 text-gray-400 font-bold uppercase text-[10px]">Cancel</button>
                         </div>
                     </form>
                 </div>
@@ -256,6 +509,166 @@ const AdminDashboard: React.FC<Props> = ({ products, categories, onUpdateProduct
                             <button type="button" onClick={() => setIsCategoryModalOpen(false)} className="px-6 text-gray-400 font-bold uppercase text-[10px]">Back</button>
                         </div>
                     </form>
+                </div>
+            )}
+
+            {isBulkModalOpen && (
+                <div className="fixed inset-0 z-[500] flex items-center justify-center p-6 bg-gray-900/40 backdrop-blur-md">
+                    <div className="bg-white w-full max-w-xl rounded-[2.5rem] shadow-2xl p-10 space-y-8 animate-fadeIn">
+                        <div className="text-center space-y-2">
+                            <h3 className="text-3xl font-black text-gray-900">Bulk Onboarding</h3>
+                            <p className="text-xs text-gray-400 font-bold uppercase tracking-widest">Upload ZIP (Excel + Image Folder)</p>
+                        </div>
+
+                        {!bulkResults ? (
+                            <form onSubmit={handleBulkUpload} className="space-y-6">
+                                <label className="block border-4 border-dashed border-gray-100 rounded-3xl p-12 text-center hover:border-green-100 transition-all cursor-pointer relative group">
+                                    <input 
+                                        type="file" 
+                                        name="file" 
+                                        accept=".zip" 
+                                        required 
+                                        className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                                    />
+                                    <div className="space-y-4 pointer-events-none">
+                                        <div className="w-16 h-16 bg-green-50 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+                                            <svg className="w-8 h-8 text-[#006d3e]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                                        </div>
+                                        <div className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Drop ZIP or Click to Browse</div>
+                                    </div>
+                                </label>
+
+                                <div className="bg-blue-50 p-6 rounded-2xl border border-blue-100">
+                                    <h4 className="text-[10px] font-black uppercase text-blue-600 mb-2 tracking-widest">Requirement Checklist:</h4>
+                                    <ul className="text-[11px] text-blue-900/70 space-y-1.5 font-medium list-disc list-inside">
+                                        <li>Excel file with <code className="bg-white px-1">id</code>, <code className="bg-white px-1">title</code>, <code className="bg-white px-1">price</code> etc.</li>
+                                        <li>Folder with images named <code className="bg-white px-1">id-1.jpg</code>, <code className="bg-white px-1">id-2.jpg</code></li>
+                                        <li>ZIP size should be under 50MB for optimal processing</li>
+                                    </ul>
+                                </div>
+
+                                <div className="flex space-x-3">
+                                    <button 
+                                        disabled={uploading}
+                                        type="submit" 
+                                        className="flex-1 bg-[#006d3e] text-white py-5 rounded-2xl font-black uppercase text-[10px] tracking-[0.2em] shadow-xl hover:bg-[#004d2e] transition-all disabled:opacity-50"
+                                    >
+                                        {uploading ? 'Processing...' : 'Initialize Onboarding'}
+                                    </button>
+                                    <button 
+                                        type="button" 
+                                        onClick={() => setIsBulkModalOpen(false)}
+                                        className="px-8 text-gray-400 font-bold uppercase text-[10px]"
+                                    >
+                                        Cancel
+                                    </button>
+                                </div>
+
+                                {uploading && (
+                                    <div className="space-y-4 pt-4 border-t border-gray-50">
+                                        {uploadProgress && (
+                                            <div className="space-y-2">
+                                                <div className="flex justify-between text-[9px] font-black uppercase tracking-widest text-gray-400">
+                                                    <span>Ingestion Progress</span>
+                                                    <span>{Math.round((uploadProgress.current / uploadProgress.total) * 100)}%</span>
+                                                </div>
+                                                <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
+                                                    <div 
+                                                        className="h-full bg-[#006d3e] transition-all duration-300" 
+                                                        style={{ width: `${(uploadProgress.current / uploadProgress.total) * 100}%` }}
+                                                    ></div>
+                                                </div>
+                                            </div>
+                                        )}
+                                        <div className="bg-gray-900 rounded-2xl p-4 font-mono text-[9px] text-green-400 space-y-1">
+                                            {uploadLog.map((log, i) => (
+                                                <div key={i} className={i === 0 ? 'opacity-100' : 'opacity-40'}>
+                                                    <span className="text-gray-500">[{log.phase}]</span> {log.message}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </form>
+                        ) : (
+                            <div className="space-y-6">
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="bg-green-50 p-6 rounded-3xl border border-green-100 text-center">
+                                        <div className="text-3xl font-black text-[#006d3e]">{bulkResults.imported}</div>
+                                        <div className="text-[9px] font-black uppercase text-green-600 tracking-widest">Successful</div>
+                                    </div>
+                                    <div className="bg-red-50 p-6 rounded-3xl border border-red-100 text-center">
+                                        <div className="text-3xl font-black text-red-600">{bulkResults.failed}</div>
+                                        <div className="text-[9px] font-black uppercase text-red-400 tracking-widest">Failed</div>
+                                    </div>
+                                </div>
+                                
+                                {bulkResults.errors.length > 0 && (
+                                    <div className="space-y-3">
+                                        <div className="flex items-center justify-between">
+                                            <h4 className="text-[10px] font-black uppercase text-red-500 tracking-widest">Error Report ({bulkResults.errors.length} Issues)</h4>
+                                            <button 
+                                                onClick={() => {
+                                                    const content = bulkResults.errors.join('\n');
+                                                    const blob = new Blob([content], { type: 'text/plain' });
+                                                    const url = URL.createObjectURL(blob);
+                                                    const a = document.createElement('a');
+                                                    a.href = url;
+                                                    a.download = `upload_errors_${Date.now()}.txt`;
+                                                    a.click();
+                                                }}
+                                                className="text-[9px] font-bold text-blue-500 uppercase hover:underline"
+                                            >
+                                                Download log
+                                            </button>
+                                        </div>
+                                        <div className="max-h-48 overflow-y-auto bg-red-50/50 rounded-2xl p-4 space-y-2 border border-red-100/50 scrollbar-hide">
+                                            {bulkResults.errors.map((err: string, i: number) => (
+                                                <div key={i} className="text-[10px] font-medium text-red-600 font-mono flex items-start space-x-2">
+                                                    <span className="shrink-0">✖</span>
+                                                    <span>{err}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                        <p className="text-[9px] text-gray-400 font-medium italic">Tip: Fix these IDs in your Excel and re-upload. Existing products will just sync.</p>
+                                    </div>
+                                )}
+
+                                <button 
+                                    onClick={() => { setIsBulkModalOpen(false); setBulkResults(null); }}
+                                    className="w-full bg-[#006d3e] text-white py-5 rounded-2xl font-black uppercase text-[10px] tracking-[0.2em] shadow-xl"
+                                >
+                                    Finish & Sync
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+            {selectedHistoryErrors && (
+                <div className="fixed inset-0 z-[600] flex items-center justify-center p-6 bg-gray-900/40 backdrop-blur-md">
+                    <div className="bg-white w-full max-w-lg rounded-[2.5rem] shadow-2xl p-10 space-y-6">
+                        <div className="flex justify-between items-center">
+                            <h3 className="text-xl font-black text-gray-900 uppercase tracking-tight">Rejected Items Detail</h3>
+                            <button onClick={() => setSelectedHistoryErrors(null)} className="text-gray-400 hover:text-gray-600 transition-colors">
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" /></svg>
+                            </button>
+                        </div>
+                        <div className="max-h-96 overflow-y-auto space-y-3 pr-2 scrollbar-hide">
+                            {selectedHistoryErrors.map((err, i) => (
+                                <div key={i} className="bg-red-50/50 p-4 rounded-2xl border border-red-100 flex items-start space-x-3">
+                                    <div className="shrink-0 w-6 h-6 bg-red-100 rounded-lg flex items-center justify-center text-red-600 text-[10px] font-black">!</div>
+                                    <div className="text-xs font-medium text-red-700 leading-relaxed">{err}</div>
+                                </div>
+                            ))}
+                        </div>
+                        <button 
+                            onClick={() => setSelectedHistoryErrors(null)}
+                            className="w-full bg-gray-900 text-white py-4 rounded-xl font-bold uppercase text-[10px] tracking-widest shadow-lg"
+                        >
+                            Got it
+                        </button>
+                    </div>
                 </div>
             )}
         </div>

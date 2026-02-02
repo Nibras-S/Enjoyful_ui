@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import PublicLayout from '@/components/common/PublicLayout';
 import HomeView from '@/pages/Home/HomeView';
 import ListingView from '@/pages/Listing/ListingView';
@@ -6,12 +6,31 @@ import ProductDetailView from '@/pages/ProductDetail/ProductDetailView';
 import AdminLogin from '@/pages/Admin/AdminLogin';
 import AdminDashboard from '@/pages/Admin/AdminDashboard';
 import { Product, Category } from '@/types';
-import { PRODUCTS, CATEGORIES } from '@/data/constants';
+import { apiFetch } from '@/utils/api';
 
 const App: React.FC = () => {
     // Supabase Simulators: Central State Management
-    const [products, setProducts] = useState<Product[]>(PRODUCTS);
-    const [categories, setCategories] = useState<Category[]>(CATEGORIES);
+    const [products, setProducts] = useState<Product[]>([]);
+    const [categories, setCategories] = useState<Category[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const [productsRes, categoriesRes] = await Promise.all([
+                    apiFetch('/products'),
+                    apiFetch('/categories')
+                ]);
+                setProducts(productsRes.data);
+                setCategories(categoriesRes.data);
+            } catch (err) {
+                console.error('Error fetching data:', err);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchData();
+    }, []);
 
     // Navigation
     const [view, setView] = useState<'HOME' | 'LISTING' | 'DETAILS' | 'ADMIN_LOGIN' | 'ADMIN_DASHBOARD'>('HOME');
@@ -54,6 +73,29 @@ const App: React.FC = () => {
     }
 
     const bestsellerProducts = products.filter(p => p.is_best_seller && p.is_active);
+
+    if (loading) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-white">
+                <div className="animate-pulse flex flex-col items-center space-y-4">
+                    <img src="https://mothersparsh.com/cdn/shop/files/Mother_Sparsh_Logo_400x400.png?v=1614332021" className="h-12 opacity-50" alt="Loading..." />
+                    <div className="h-1 w-32 bg-gray-100 rounded-full overflow-hidden">
+                        <div className="h-full bg-[#006d3e] animate-loadingBar"></div>
+                    </div>
+                </div>
+                <style>{`
+                    @keyframes loadingBar {
+                        0% { transform: translateX(-100%); }
+                        100% { transform: translateX(100%); }
+                    }
+                    .animate-loadingBar {
+                        width: 100%;
+                        animation: loadingBar 1.5s infinite ease-in-out;
+                    }
+                `}</style>
+            </div>
+        );
+    }
 
     return (
         <PublicLayout

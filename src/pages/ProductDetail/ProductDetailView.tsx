@@ -31,6 +31,57 @@ const ProductDetailView: React.FC<Props> = ({ product, allProducts, onHomeClick,
                 </div>
                 <div className="lg:col-span-5 space-y-12">
                     <ProductInfo product={product} />
+
+                    <div className="pt-8 border-t border-gray-100">
+                        <div className="flex space-x-6 mb-8 border-b border-gray-50 overflow-x-auto scrollbar-hide">
+                            {['description', 'features', 'ingredients', 'how-to-use'].map((tab) => (
+                                <button
+                                    key={tab}
+                                    onClick={() => setActiveTab(tab as any)}
+                                    className={`pb-4 text-[10px] font-black uppercase tracking-[0.2em] transition-all relative ${
+                                        activeTab === tab ? 'text-[#006d3e]' : 'text-gray-300'
+                                    }`}
+                                >
+                                    {tab.replace('-', ' ')}
+                                    {activeTab === tab && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-[#006d3e]"></div>}
+                                </button>
+                            ))}
+                        </div>
+
+                        <div className="min-h-[200px] animate-fadeIn">
+                            {activeTab === 'description' && (
+                                <p className="text-sm text-gray-500 leading-relaxed font-medium">
+                                    {product.description || 'No description available for this product.'}
+                                </p>
+                            )}
+                            {activeTab === 'features' && (
+                                <ul className="space-y-3">
+                                    {product.features?.map((f, i) => (
+                                        <li key={i} className="flex items-start space-x-3 text-sm text-gray-600 font-medium">
+                                            <span className="text-[#006d3e]">▸</span>
+                                            <span>{f}</span>
+                                        </li>
+                                    )) || <li>No features listed.</li>}
+                                </ul>
+                            )}
+                            {activeTab === 'ingredients' && (
+                                <p className="text-sm text-gray-500 leading-relaxed font-medium">
+                                    {product.ingredients?.join(', ') || 'No ingredients listed.'}
+                                </p>
+                            )}
+                            {activeTab === 'how-to-use' && (
+                                <ol className="space-y-4">
+                                    {product.how_to_use?.map((step, i) => (
+                                        <li key={i} className="flex space-x-4 items-center">
+                                            <span className="w-6 h-6 rounded-full bg-green-50 text-[#006d3e] text-[10px] font-black flex items-center justify-center shrink-0">{i + 1}</span>
+                                            <span className="text-sm text-gray-600 font-medium">{step}</span>
+                                        </li>
+                                    )) || <li>No instructions available.</li>}
+                                </ol>
+                            )}
+                        </div>
+                    </div>
+
                     <div className="pt-8 border-t border-gray-100">
                         <h4 className="text-[11px] font-black text-gray-900 uppercase tracking-[0.2em] mb-6">Available on Retailers</h4>
                         <div className="grid grid-cols-1 gap-3">

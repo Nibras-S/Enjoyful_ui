@@ -18,13 +18,13 @@ export interface Product {
     price: number;
     discount: string;
     rating: number;
-    reviewsCount: number;
+    reviews_count: number;
     suitability: string;
     description: string;
     images: string[]; // These represent Cloudinary URLs
     features: string[];
     ingredients: string[];
-    howToUse: string[];
+    how_to_use: string[];
     category_id: string; // Foreign key reference to Category
     type?: string;
     is_active: boolean;
