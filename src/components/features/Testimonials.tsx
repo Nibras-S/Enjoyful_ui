@@ -115,7 +115,7 @@ const Testimonials: React.FC = () => {
                             <button
                                 key={i}
                                 onClick={() => setActiveIndex(i)}
-                                className={`w-2 h-2 rounded-full transition-all ${i === activeIndex ? 'bg-[#006d3e] w-4' : 'bg-gray-300'}`}
+                                className={`w-2 h-2 rounded-full transition-all ${i === activeIndex ? 'bg-[#7C3AED] w-4' : 'bg-gray-300'}`}
                             />
                         ))}
                     </div>

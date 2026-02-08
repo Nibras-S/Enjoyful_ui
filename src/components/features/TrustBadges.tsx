@@ -13,8 +13,8 @@ const TrustBadges: React.FC = () => {
             <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 lg:gap-12">
                 {badges.map((badge, i) => (
                     <div key={i} className="flex flex-col items-center text-center space-y-3 lg:space-y-4 group">
-                        <div className="w-16 h-16 lg:w-20 lg:h-20 bg-[#f0f9f4] rounded-2xl lg:rounded-3xl flex items-center justify-center shadow-inner group-hover:bg-[#006d3e]/10 transition-colors">
-                            <svg className="w-8 h-8 lg:w-10 lg:h-10 text-[#006d3e]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <div className="w-16 h-16 lg:w-20 lg:h-20 bg-[#f0f9f4] rounded-2xl lg:rounded-3xl flex items-center justify-center shadow-inner group-hover:bg-[#7C3AED]/10 transition-colors">
+                            <svg className="w-8 h-8 lg:w-10 lg:h-10 text-[#7C3AED]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={badge.icon} />
                             </svg>
                         </div>

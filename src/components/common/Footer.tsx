@@ -7,7 +7,7 @@ interface Props {
 
 const Footer: React.FC<Props> = ({ onAdminClick }) => {
     return (
-        <footer className="bg-[#004d2e] text-white pt-20 pb-12">
+        <footer className="bg-[#4C1D95] text-white pt-20 pb-12">
             <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-16 mb-16">
                 {/* Column 1: Shop Now */}
                 <div className="space-y-6">
@@ -56,7 +56,7 @@ const Footer: React.FC<Props> = ({ onAdminClick }) => {
                         <p><span className="font-black text-white">WhatsApp :</span> +971 50 XXX XXXX</p>
                         <p>
                             <span className="font-black text-white">Email :</span><br />
-                            <a href="mailto:care.uae@mothersparsh.com" className="hover:underline">care.uae@mothersparsh.com</a>
+                            <a href="mailto:care@joyful.ae" className="hover:underline">care@joyful.ae</a>
                         </p>
                     </div>
 
@@ -71,9 +71,12 @@ const Footer: React.FC<Props> = ({ onAdminClick }) => {
                 </div>
             </div>
 
-            <div className="max-w-7xl mx-auto px-6 pt-8 border-t border-white/10 text-center space-y-4">                
+            <div className="max-w-7xl mx-auto px-6 pt-8 border-t border-white/10 text-center space-y-2">
+                <p className="text-sm font-medium text-white/90">
+                    Where joy meets care.
+                </p>
                 <p className="text-[10px] font-medium text-gray-400 uppercase tracking-widest">
-                    © 2024, Mother Sparsh UAE. All Rights Reserved.
+                    All Rights Reserved · Designed &amp; Developed in the UAE
                 </p>
             </div>
         </footer>

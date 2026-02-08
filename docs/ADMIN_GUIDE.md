@@ -1,40 +1,43 @@
-# Admin Guide: Product Management
+# JOYFUL® Staff Portal — Admin Guide
 
-Welcome to the Enjoyful Life Admin Portal. This guide explains how to manage your product catalog.
+This guide explains how to manage the JOYFUL® product catalog via the Staff Portal.
 
-## Authentication
-- **URL**: `/admin`
-- **Credentials**: Managed via the backend `.env` file (`ADMIN_EMAIL` and `ADMIN_PASSWORD`).
+## Access
 
-## 1. Bulk Onboarding (Recommended)
-This is the fastest way to add 100+ products at once.
+- **Entry**: From the public site footer, click **Staff Portal Access**, or go directly to the admin login view.
+- **Credentials**: Set in the backend `.env` file (`ADMIN_EMAIL` and `ADMIN_PASSWORD`).
 
-### Step A: Prepare the ZIP file
-Create a folder containing:
-1. **Metadata**: An Excel file (`.xlsx`) with product details.
-2. **Images**: A subfolder containing all product photos.
+## Tabs
 
-### Step B: Naming Convention
-- **Product ID**: Must match between Excel and Image Filename.
-- **Image Rule**: `[ID]-[index].[ext]`
-  - `001-1.jpg` (Main Cover)
-  - `001-2.png` (Gallery Photo)
+### 1. Products
 
-### Step C: Upload
-1. Go to the **Products** tab.
-2. Click **Bulk Onboard (ZIP)**.
-3. Select your ZIP file and click **Initialize**.
-4. Watch the real-time log for status.
+- **Bulk Onboard (ZIP)** — Fastest way to add many products. Prepare a ZIP with one Excel file and a folder of images; see [PRODUCT_SPEC.md](./PRODUCT_SPEC.md).
+- **+ New Product** — Add a single product (title, price, category, images, description, features, etc.).
+- **Edit** (pencil) — Update a product.
+- **Delete** (trash) — Remove a product.
+- **Bestseller** — Toggle “Featured?” / “★ Bestseller” for the home page.
 
-## 2. Managing History & Errors
-If some products fail to upload:
-1. Go to the **Uploads** tab.
-2. Find your recent upload in the list.
-3. Click the red **Rejected** number.
-4. View the exact Product ID and Error reason.
-5. Fix the Excel and re-upload (it will skip successful ones and only update the fixes).
+### 2. Categories
 
-## 3. Single Product Management
-- **Add New**: Click "+ New Product" for manual entry.
-- **Edit**: Click the pencil icon on any product row.
-- **Bestsellers**: Click the star icon to toggle a product's "Bestseller" status on the home page.
+- **+ New Category** — Create a category (name, slug, status).
+- **Edit** / **Delete** — Update or remove a category.
+
+Default JOYFUL categories (from seed): Face Care, Hair Care, Body & Skin Care, Shower & Bath, Baby Care, Specialty.
+
+### 3. Uploads
+
+- **Upload History** — List of all bulk upload runs (filename, date, total/success/failed).
+- **Rejected count** — Click to see error details for failed rows. Fix the Excel and re-upload; existing products are updated, new ones added.
+
+## Bulk onboarding (ZIP)
+
+1. Prepare a ZIP containing:
+   - One Excel file (`.xlsx` or `.xls`) with columns: `id`, `title`, `subtitle`, `mrp`, `price`, `discount`, `rating`, `reviews`, `category_id`, `description`, `suitability`, `features`, `ingredients`, `how_to_use`.
+   - One folder of images named `[Product ID]-[Index].[ext]` (e.g. `P001-1.jpg`).
+2. In the Staff Portal, open the **Products** tab → **Bulk Onboard (ZIP)**.
+3. Select the ZIP and start the upload. Progress and errors stream in real time.
+4. When done, check the **Uploads** tab for any rejected rows and fix the Excel if needed.
+
+## Single image upload
+
+When adding or editing a product, use the image area to upload one or more images. They are stored on the server and linked to the product.

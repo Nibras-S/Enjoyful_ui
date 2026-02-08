@@ -40,9 +40,9 @@ const AdminLogin: React.FC<Props> = ({ onLogin, onCancel }) => {
         <div className="min-h-screen flex items-center justify-center bg-[#f0f9f4] p-6">
             <div className="w-full max-w-md bg-white rounded-[3rem] shadow-2xl p-12 space-y-8 animate-fadeIn">
                 <div className="text-center space-y-4">
-                    <img src="https://mothersparsh.com/cdn/shop/files/Mother_Sparsh_Logo_400x400.png?v=1614332021" className="h-16 mx-auto" alt="Mother Sparsh" />
-                    <h1 className="text-2xl font-black text-gray-900 tracking-tighter">Admin Portal</h1>
-                    <p className="text-gray-500 text-xs font-bold uppercase tracking-widest">Authorized UAE Staff Only</p>
+                    <div className="text-3xl font-black text-[#7C3AED] tracking-tight">Joyful<sup className="text-xs">®</sup></div>
+                    <h1 className="text-2xl font-black text-gray-900 tracking-tighter">Staff Portal</h1>
+                    <p className="text-gray-500 text-xs font-bold uppercase tracking-widest">Where joy meets care · UAE</p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-6">
@@ -52,19 +52,19 @@ const AdminLogin: React.FC<Props> = ({ onLogin, onCancel }) => {
                             type="email"
                             placeholder="Admin Email"
                             defaultValue="admin@enjoyfullife.ae"
-                            className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl outline-none focus:border-[#006d3e] transition-all text-sm font-medium"
+                            className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl outline-none focus:border-[#7C3AED] transition-all text-sm font-medium"
                         />
                         <input
                             name="password"
                             type="password"
                             placeholder="Security Key"
-                            className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl outline-none focus:border-[#006d3e] transition-all text-sm font-medium"
+                            className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl outline-none focus:border-[#7C3AED] transition-all text-sm font-medium"
                         />
                     </div>
                     {error && <p className="text-red-500 text-[10px] font-black uppercase text-center">{error}</p>}
                     <button 
                         disabled={loading}
-                        className="w-full bg-[#006d3e] text-white py-5 rounded-2xl font-black uppercase text-[10px] tracking-[0.2em] shadow-xl hover:bg-[#004d2e] transition-all disabled:opacity-50"
+                        className="w-full bg-[#7C3AED] text-white py-5 rounded-2xl font-black uppercase text-[10px] tracking-[0.2em] shadow-xl hover:bg-[#6D28D9] transition-all disabled:opacity-50"
                     >
                         {loading ? 'Authenticating...' : 'Secure Entry'}
                     </button>

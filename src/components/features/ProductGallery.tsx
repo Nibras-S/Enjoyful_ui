@@ -1,23 +1,22 @@
 import React, { useState } from 'react';
+import { getUploadsBaseUrl } from '@/utils/api';
 
 interface Props {
     images: string[];
     discount: string;
 }
 
-// Local gallery images from public/assets
-const LOCAL_GALLERY_IMAGES = [
-    '/assets/wipes.webp',
-    '/assets/wipes-2.webp',
-    '/assets/wipes-3.webp',
-];
+const FALLBACK_IMAGES = ['/assets/wipes.webp', '/assets/wipes-2.webp', '/assets/wipes-3.webp'];
 
-const ProductGallery: React.FC<Props> = ({ discount }) => {
+function imageSrc(url: string): string {
+    if (!url) return FALLBACK_IMAGES[0];
+    return url.startsWith('/') ? getUploadsBaseUrl() + url : url;
+}
+
+const ProductGallery: React.FC<Props> = ({ images, discount }) => {
     const [activeIdx, setActiveIdx] = useState(0);
     const [isZoomed, setIsZoomed] = useState(false);
-
-    // Use local images instead of passed images
-    const galleryImages = LOCAL_GALLERY_IMAGES;
+    const galleryImages = images?.length ? images.map(imageSrc) : FALLBACK_IMAGES;
 
     return (
         <div className="flex flex-col space-y-6">
@@ -36,10 +35,12 @@ const ProductGallery: React.FC<Props> = ({ discount }) => {
 
                 {/* Badge Overlay */}
                 <div className="absolute top-6 left-6 flex flex-col space-y-2">
-                    <div className="bg-[#ff4d4d] text-white text-[10px] font-black px-4 py-1.5 rounded-full uppercase tracking-widest shadow-lg">
-                        {discount}
-                    </div>
-                    <div className="bg-white/80 backdrop-blur-md text-[#006d3e] text-[8px] font-black px-3 py-1 rounded-full border border-green-100 uppercase tracking-widest shadow-sm">
+                    {discount?.trim() && (
+                        <div className="bg-[#ff4d4d] text-white text-[10px] font-black px-4 py-1.5 rounded-full uppercase tracking-widest shadow-lg">
+                            {discount}
+                        </div>
+                    )}
+                    <div className="bg-white/80 backdrop-blur-md text-[#7C3AED] text-[8px] font-black px-3 py-1 rounded-full border border-violet-100 uppercase tracking-widest shadow-sm">
                         Verified Product
                     </div>
                 </div>
@@ -59,7 +60,7 @@ const ProductGallery: React.FC<Props> = ({ discount }) => {
                         key={idx}
                         onClick={() => setActiveIdx(idx)}
                         className={`w-24 h-24 rounded-3xl border-2 overflow-hidden flex-shrink-0 transition-all duration-300 transform ${activeIdx === idx
-                            ? 'border-[#006d3e] scale-105 shadow-md'
+                            ? 'border-[#7C3AED] scale-105 shadow-md'
                             : 'border-transparent opacity-50 hover:opacity-100 grayscale hover:grayscale-0'
                             }`}
                     >

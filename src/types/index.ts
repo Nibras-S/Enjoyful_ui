@@ -29,6 +29,7 @@ export interface Product {
     type?: string;
     is_active: boolean;
     is_best_seller: boolean;
+    is_new_arrival?: boolean;
     created_at?: string;
     updated_at?: string;
 }

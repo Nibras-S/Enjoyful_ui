@@ -8,8 +8,20 @@ import AdminDashboard from '@/pages/Admin/AdminDashboard';
 import { Product, Category } from '@/types';
 import { apiFetch } from '@/utils/api';
 
+function normalizeCategory(row: any): Category {
+    return {
+        id: row.id,
+        name: row.name,
+        slug: row.slug,
+        status: row.status === 'inactive' ? 'inactive' : 'active',
+        image: row.image,
+        bgColor: row.bg_color ?? row.bgColor,
+        borderColor: row.border_color ?? row.borderColor,
+        created_at: row.created_at,
+    };
+}
+
 const App: React.FC = () => {
-    // Supabase Simulators: Central State Management
     const [products, setProducts] = useState<Product[]>([]);
     const [categories, setCategories] = useState<Category[]>([]);
     const [loading, setLoading] = useState(true);
@@ -22,7 +34,7 @@ const App: React.FC = () => {
                     apiFetch('/categories')
                 ]);
                 setProducts(productsRes.data);
-                setCategories(categoriesRes.data);
+                setCategories((categoriesRes.data || []).map(normalizeCategory));
             } catch (err) {
                 console.error('Error fetching data:', err);
             } finally {
@@ -35,7 +47,7 @@ const App: React.FC = () => {
     // Navigation
     const [view, setView] = useState<'HOME' | 'LISTING' | 'DETAILS' | 'ADMIN_LOGIN' | 'ADMIN_DASHBOARD'>('HOME');
     const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
-    const [selectedProduct, setSelectedProduct] = useState<Product>(products[0]);
+    const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
     const handleProductClick = (product: Product) => {
         setSelectedProduct(product);
@@ -76,11 +88,11 @@ const App: React.FC = () => {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-white">
+            <div className="min-h-screen flex items-center justify-center bg-[#faf5ff]">
                 <div className="animate-pulse flex flex-col items-center space-y-4">
-                    <img src="https://mothersparsh.com/cdn/shop/files/Mother_Sparsh_Logo_400x400.png?v=1614332021" className="h-12 opacity-50" alt="Loading..." />
+                    <div className="text-2xl font-black text-[#7C3AED] tracking-tight">Joyful<sup className="text-xs">®</sup></div>
                     <div className="h-1 w-32 bg-gray-100 rounded-full overflow-hidden">
-                        <div className="h-full bg-[#006d3e] animate-loadingBar"></div>
+                        <div className="h-full bg-[#7C3AED] animate-loadingBar"></div>
                     </div>
                 </div>
                 <style>{`
@@ -99,6 +111,7 @@ const App: React.FC = () => {
 
     return (
         <PublicLayout
+            categories={categories}
             onHomeClick={handleGoHome}
             onCategoryClick={handleCategoryClick}
             onAdminClick={() => setView('ADMIN_LOGIN')}
@@ -107,9 +120,11 @@ const App: React.FC = () => {
                 {view === 'HOME' && (
                     <HomeView
                         products={products}
-                        categories={categories.filter(c => c.status === 'active')}
+                        categories={categories}
                         bestsellerProducts={bestsellerProducts}
                         onProductClick={handleProductClick}
+                        onCategoryClick={handleCategoryClick}
+                        onViewAllClick={() => { setSelectedCategoryId('all'); setView('LISTING'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
                     />
                 )}
                 {view === 'LISTING' && (
@@ -122,7 +137,7 @@ const App: React.FC = () => {
                         onHomeClick={handleGoHome}
                     />
                 )}
-                {view === 'DETAILS' && (
+                {view === 'DETAILS' && selectedProduct && (
                     <ProductDetailView
                         product={selectedProduct}
                         allProducts={products}

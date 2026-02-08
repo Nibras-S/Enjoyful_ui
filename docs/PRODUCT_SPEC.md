@@ -1,52 +1,74 @@
-# Product Ingestion Specification
+# JOYFUL® Product Ingestion Specification
 
-This document defines the exact format required for the ZIP onboarding process.
+Format required for bulk onboarding (ZIP upload) into the JOYFUL® catalog.
 
-## 1. ZIP File Structure
-The ZIP can contain files in any folder structure, but the system specifically looks for:
-- Exactly one Excel file (`.xlsx` or `.xls`).
-- One folder containing image files.
+## 1. ZIP structure
 
-## 2. Excel Columns (Metadata)
-The system maps the following columns. Header names are case-insensitive.
+The ZIP can use any folder layout. The system expects:
 
-| Header | Type | Description |
-| :--- | :--- | :--- |
-| `id` | String | **Required.** Unique SKU/Product ID (e.g., `P001`). |
-| `title` | String | **Required.** Product name. |
-| `subtitle` | String | Tagline or short info. |
-| `mrp` | Number | Original price (e.g., `150.00`). |
-| `price` | Number | Selling price after discount. |
-| `discount` | String | Text label (e.g., `20% OFF`). |
-| `rating` | Number | 0 to 5 (e.g., `4.5`). |
-| `reviews` | Number | Number of reviews (e.g., `1200`). |
-| `category` | String | Category ID (e.g., `baby`, `kids`). |
-| `description`| Text | Main product story. |
-| `suitability`| Text | Who is it for? |
-| `features` | Text | List separated by `|` (e.g., `Soft|Organic`). |
-| `ingredients`| Text | List separated by `|`. |
-| `how_to_use` | Text | List separated by `|`. |
+- **Exactly one** Excel file (`.xlsx` or `.xls`).
+- **One folder** that contains the image files.
 
-## 4. Title & Naming Strategy
-A good title is critical for SEO and customer trust. Follow this formula:
-**[Brand] [Product Type] - [Main Benefit/Size/Variant]**
+## 2. Excel columns (metadata)
 
-*Example*: `Enjoyful Organic Baby Wash - Tear-Free 250ml`
+Header names are case-insensitive.
 
-**Checklist for Titles:**
-- **No All Caps**: Use `Tear-Free`, not `TEAR-FREE`.
-- **Include Key Feature**: If it's `Organic`, `Fragrance-Free`, or `SPF 50`, put it in the title.
-- **Consistency**: Keep the same format for all products in a category.
-- **Avoid Special Characters**: Use `-` or `|`, avoid `&`, `*`, or `#`.
-Images are mapped to products based on their prefix.
+| Header       | Type   | Description |
+|-------------|--------|-------------|
+| `id`        | String | **Required.** Unique product ID (e.g. `P001`, `EF001`). |
+| `title`     | String | **Required.** Product name. |
+| `subtitle`  | String | Tagline or short info. |
+| `mrp`       | Number | Original price (e.g. `150.00`). |
+| `price`     | Number | Selling price. |
+| `discount`  | String | Label (e.g. `20% OFF`, `-15%`). |
+| `rating`    | Number | 0–5 (e.g. `4.5`). |
+| `reviews`   | Number | Review count. |
+| `category_id` | String | Category ID. Use: `face-care`, `hair-care`, `body-skin-care`, `shower-bath`, `baby-care`, `specialty`. |
+| `description` | Text | Main product description. |
+| `suitability` | Text | Who it’s for (e.g. “All skin types”). |
+| `features`  | Text | Pipe-separated (e.g. `Soft \| Organic \| Hypoallergenic`). |
+| `ingredients` | Text | Pipe-separated. |
+| `how_to_use` | Text | Pipe-separated steps. |
+
+**Note:** The backend also accepts a column named `category` or `Category` and maps it to category; for JOYFUL we use the slugs above.
+
+## 3. Image naming
+
+Images are matched to products by prefix:
 
 - **Format**: `[Product ID]-[Index].[ext]`
-- **Examples for ID `P001`**:
-  - `P001-1.jpg` (Primary display image)
-  - `P001-2.jpg` (Secondary gallery image)
-  - `P001-3.png` (Additional detail image)
+- **Examples** (product id `EF001`):
+  - `EF001-1.jpg` — main image
+  - `EF001-2.jpg` — second image
+  - `EF001-3.png` — third image
 
-**Rules**:
-1. The prefix (before the hyphen) must match the `id` column in the Excel exactly.
-2. The index (after the hyphen) determines the order in the gallery.
-3. Supported formats: `.jpg`, `.jpeg`, `.png`, `.webp`.
+**Rules:**
+
+- The part before the hyphen must match the Excel `id` exactly.
+- The number after the hyphen sets the gallery order.
+- Supported: `.jpg`, `.jpeg`, `.png`, `.webp`.
+
+## 4. Title and naming (SEO / trust)
+
+**Suggested formula:**  
+`[Brand] [Product type] — [Benefit / size / variant]`
+
+*Example:* `EnjoyFullLife Vit C Foaming Face Wash - 100ml`
+
+- Use normal casing (e.g. `Tear-Free`, not `TEAR-FREE`).
+- Include a key benefit or variant (e.g. Organic, Fragrance-Free, size).
+- Keep format consistent within a category.
+- Avoid `&`, `*`, `#`; use `-` or `|` if needed.
+
+## 5. JOYFUL categories (reference)
+
+| ID / Slug       | Name               |
+|-----------------|--------------------|
+| `face-care`     | Face Care          |
+| `hair-care`     | Hair Care          |
+| `body-skin-care`| Body & Skin Care   |
+| `shower-bath`   | Shower & Bath      |
+| `baby-care`     | Baby Care          |
+| `specialty`     | Specialty          |
+
+Use these `category_id` values in Excel so products appear in the correct category on the site.

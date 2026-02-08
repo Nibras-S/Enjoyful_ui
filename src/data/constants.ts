@@ -1,22 +1,29 @@
 import { Product, Category } from '@/types';
 
+export const BRAND_TAGLINE = 'Where joy meets care.';
+
 export const COLORS = {
-    primary: '#006d3e',
-    secondary: '#00a35c',
-    accent: '#ff4d4d',
-    rating: '#facc15',
+    primary: '#7C3AED',
+    secondary: '#0D9488',
+    accent: '#DC2626',
+    rating: '#FACC15',
     text: '#1a1a1a',
     muted: '#666666',
-    footerBg: '#004d2e',
+    footerBg: '#4C1D95',
+    baby: '#0EA5E9',
+    home: '#0D9488',
+    glow: '#DC2626',
+    days: '#7F1D1D',
 };
 
+/** JOYFUL Brand Book categories — initial production run */
 export const CATEGORIES: Category[] = [
-    { id: 'cat-1', name: 'Under ₹149', slug: 'under-149', status: 'active', image: 'https://images.unsplash.com/photo-1554034483-04fda0d3507b?auto=format&fit=crop&q=80&w=400', bgColor: '#2d3a8c', borderColor: '#2d3a8c' },
-    { id: 'cat-2', name: 'Wipes', slug: 'wipes', status: 'active', image: 'https://images.unsplash.com/photo-1584043720379-b56cd9199c94?auto=format&fit=crop&q=80&w=400', bgColor: '#7dd3fc', borderColor: '#7dd3fc' },
-    { id: 'cat-3', name: 'New Arrivals', slug: 'new-arrivals', status: 'active', image: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=400', bgColor: '#f0fdf4', borderColor: '#059669' },
-    { id: 'cat-4', name: 'Baby Skin Care', slug: 'baby-skin-care', status: 'active', image: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&q=80&w=400', bgColor: '#15803d', borderColor: '#15803d' },
-    { id: 'cat-5', name: 'Baby Care', slug: 'baby-care', status: 'active', image: 'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?auto=format&fit=crop&q=80&w=400', bgColor: '#a16207', borderColor: '#a16207' },
-    { id: 'cat-6', name: 'Kids Care', slug: 'kids-care', status: 'active', image: 'https://images.unsplash.com/photo-1544126592-807daa2b565b?auto=format&fit=crop&q=80&w=400', bgColor: '#facc15', borderColor: '#facc15' },
+    { id: 'face-care', name: 'Face Care', slug: 'face-care', status: 'active', image: 'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&q=80&w=400', bgColor: '#f5f3ff', borderColor: '#7C3AED' },
+    { id: 'hair-care', name: 'Hair Care', slug: 'hair-care', status: 'active', image: 'https://images.unsplash.com/photo-1522338242992-e1a54906a8da?auto=format&fit=crop&q=80&w=400', bgColor: '#fef3c7', borderColor: '#D97706' },
+    { id: 'body-skin-care', name: 'Body & Skin Care', slug: 'body-skin-care', status: 'active', image: 'https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&q=80&w=400', bgColor: '#ecfdf5', borderColor: '#0D9488' },
+    { id: 'shower-bath', name: 'Shower & Bath', slug: 'shower-bath', status: 'active', image: 'https://images.unsplash.com/photo-1544161515-4ab6ce6db874?auto=format&fit=crop&q=80&w=400', bgColor: '#e0f2fe', borderColor: '#0EA5E9' },
+    { id: 'baby-care', name: 'Baby Care', slug: 'baby-care', status: 'active', image: 'https://images.unsplash.com/photo-1587654780291-39c9404d676b?auto=format&fit=crop&q=80&w=400', bgColor: '#dbeafe', borderColor: '#0EA5E9' },
+    { id: 'specialty', name: 'Specialty', slug: 'specialty', status: 'active', image: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?auto=format&fit=crop&q=80&w=400', bgColor: '#fce7f3', borderColor: '#DB2777' },
 ];
 
 export const PRODUCTS: Product[] = [
@@ -28,7 +35,7 @@ export const PRODUCTS: Product[] = [
         rating: 4.7, reviews_count: 712, suitability: '0+ months',
         category_id: 'cat-1', type: 'Wipes',
         is_active: true, is_best_seller: true,
-        description: 'Mother Sparsh 99% Pure Water Unscented Baby Wipes are specially crafted for newborns.',
+        description: 'JOYFUL® care for little ones. Gentle, trusted products where joy meets care.',
         images: ['https://images.unsplash.com/photo-1584043720379-b56cd9199c94?auto=format&fit=crop&q=80&w=800'],
         features: ['99% Pure Water', 'Plant-Based Fabric'],
         ingredients: ['Purified Water', 'Aloe Vera'],
@@ -71,9 +78,9 @@ export const PARTNER_LOGOS = [
 ];
 
 export const FOOTER_LINKS = {
-    shopNow: ['Baby Wipes', 'Unscented Baby Products', 'Detergent & Cleanser'],
-    categories: ['Under AED 25', 'Baby', 'Kids', 'Premium Gifts'],
-    usefulLinks: ['About Us', 'Contact Us', 'Our UAE Story', 'Terms & Conditions']
+    shopNow: ['Face Care', 'Hair Care', 'Body & Skin Care', 'Shower & Bath'],
+    categories: ['Face Care', 'Hair Care', 'Body & Skin Care', 'Baby Care', 'Specialty'],
+    usefulLinks: ['About JOYFUL', 'Contact Us', 'Our UAE Story', 'Terms & Conditions']
 };
 
 export const CONCERNS = [
